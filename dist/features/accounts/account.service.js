@@ -492,7 +492,7 @@ class AccountService {
     async removeAccountWorkflow(email) {
         const i18n = i18n_service_1.I18nService.getInstance();
         const actionYes = i18n.t('common.delete');
-        const choice = await vscode.window.showWarningMessage(i18n.t('accounts.confirmDelete') + ` (${email})`, { modal: true, detail: i18n.t('accounts.deleteWarning') }, actionYes, i18n.t('common.cancel'));
+        const choice = await vscode.window.showWarningMessage(i18n.t('accounts.confirmDelete') + ` (${email})`, { modal: true, detail: i18n.t('accounts.deleteWarning') }, actionYes);
         if (choice === actionYes) {
             await this.accountRepo.removeAccount(email);
             vscode.window.showInformationMessage(i18n.t('service.accountRemoved', { email }));

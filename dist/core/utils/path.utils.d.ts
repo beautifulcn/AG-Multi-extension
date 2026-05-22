@@ -7,9 +7,11 @@
 export declare class PathUtils {
     /**
      * Gets the root data directory for Antigravity based on the OS.
-     * - Windows: %APPDATA%\Antigravity
-     * - macOS: ~/Library/Application Support/Antigravity
-     * - Linux: ~/.config/Antigravity
+     * Automatically detects between the legacy "Antigravity" and new "Antigravity IDE" directories.
+     *
+     * - Windows: %APPDATA%\Antigravity [IDE]
+     * - macOS: ~/Library/Application Support/Antigravity [IDE]
+     * - Linux: ~/.config/Antigravity [IDE]
      */
     static getAntigravityDataPath(): string;
     /**

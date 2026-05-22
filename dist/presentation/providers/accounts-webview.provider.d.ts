@@ -12,7 +12,7 @@ export declare class AccountsWebviewProvider implements vscode.WebviewViewProvid
     private readonly extensionUri;
     private readonly accountRepo;
     private readonly accountService;
-    static readonly viewType = "antigravity-hub.accountsView";
+    static readonly viewType = "ag-multi.accountsView";
     private _view?;
     /**
      * Cached email of the account pinned by detectAndPinActiveAccount().

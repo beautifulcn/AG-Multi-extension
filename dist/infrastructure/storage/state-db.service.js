@@ -134,7 +134,7 @@ class StateDbService {
         const choice = await vscode.window.showInformationMessage(i18n.t('switchPrompt.title', { email }), {
             modal: true,
             detail: i18n.t('stateDb.reloadPrompt'),
-        }, actionYes, actionNo);
+        }, actionYes);
         if (choice !== actionYes) {
             logger_1.Logger.getInstance().info('User cancelled account switch.');
             return false;
@@ -225,15 +225,21 @@ function getOtherAntigravityPids() {
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
+    const out2 = execSync('tasklist /FI "IMAGENAME eq Antigravity IDE.exe" /FO CSV /NH', {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const combinedOut = out + '\\n' + out2;
+
     const pids = [];
-    for (const line of out.split('\\n')) {
-      const match = line.match(/"Antigravity\\.exe","(\\d+)"/i);
+    for (const line of combinedOut.split('\\n')) {
+      const match = line.match(/"Antigravity(?: IDE)?\\.exe","(\\d+)"/i);
       if (match) {
         const pid = parseInt(match[1], 10);
         if (pid !== ownPid) pids.push(pid);
       }
     }
-    return pids;
+    return [...new Set(pids)];
   } catch {
     return [];
   }
@@ -295,6 +301,10 @@ function findRelaunchExe() {
   const localAppData = process.env.LOCALAPPDATA || '';
   const programFiles = process.env.PROGRAMFILES || '';
   const fallbacks = [
+    path.join(localAppData, 'Programs', 'Antigravity IDE', 'Antigravity IDE.exe'),
+    path.join(programFiles, 'Antigravity IDE', 'Antigravity IDE.exe'),
+    path.join(localAppData, 'Programs', 'Antigravity IDE', 'Antigravity.exe'),
+    path.join(programFiles, 'Antigravity IDE', 'Antigravity.exe'),
     path.join(localAppData, 'Programs', 'Antigravity', 'Antigravity.exe'),
     path.join(programFiles, 'Antigravity', 'Antigravity.exe'),
   ];
@@ -412,6 +422,10 @@ inject().catch((err) => {
     findAntigravityExe() {
         if (process.platform === 'win32') {
             const candidates = [
+                path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity IDE', 'Antigravity IDE.exe'),
+                path.join(process.env.PROGRAMFILES || '', 'Antigravity IDE', 'Antigravity IDE.exe'),
+                path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity IDE', 'Antigravity.exe'),
+                path.join(process.env.PROGRAMFILES || '', 'Antigravity IDE', 'Antigravity.exe'),
                 path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe'),
                 path.join(process.env.PROGRAMFILES || '', 'Antigravity', 'Antigravity.exe'),
             ];
