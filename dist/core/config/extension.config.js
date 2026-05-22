@@ -3,7 +3,7 @@
  * Extension Configuration — Centralized configuration access
  *
  * Wraps VS Code's configuration API with typed accessors
- * for all Antigravity Hub settings.
+ * for all Antigravity Account Manager settings.
  */
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;

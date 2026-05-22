@@ -3,7 +3,7 @@
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
   "version": "3.0.0",
-  "publisher": "devhakeem5",
+  "publisher": "freestar",
   "repository": {
     "type": "git",
     "url": "https://github.com/devhakeem5/antigravity-hub-extension"

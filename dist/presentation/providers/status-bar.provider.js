@@ -53,7 +53,7 @@ class StatusBarProvider {
         this.accountService = accountService;
         // Create item aligned to the right, priority 100 (pushes it to the far right)
         this.statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-        this.statusBarItem.command = 'antigravity-hub.switchAccount';
+        this.statusBarItem.command = 'ag-multi.switchAccount';
         // Perform initial render
         this.update();
     }

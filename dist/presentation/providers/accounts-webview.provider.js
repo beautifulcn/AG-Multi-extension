@@ -53,7 +53,7 @@ class AccountsWebviewProvider {
     extensionUri;
     accountRepo;
     accountService;
-    static viewType = 'antigravity-hub.accountsView';
+    static viewType = 'ag-multi.accountsView';
     _view;
     /**
      * Cached email of the account pinned by detectAndPinActiveAccount().
@@ -85,11 +85,11 @@ class AccountsWebviewProvider {
         webviewView.webview.onDidReceiveMessage(async (message) => {
             switch (message.command) {
                 case 'addAccount':
-                    vscode.commands.executeCommand('antigravity-hub.addAccount');
+                    vscode.commands.executeCommand('ag-multi.addAccount');
                     break;
                 case 'switchAccount':
                     if (message.email) {
-                        const confirm = await vscode.window.showWarningMessage(i18n.t('accounts.confirmSwitch', { email: message.email }), { modal: true }, i18n.t('common.yes'), i18n.t('common.cancel'));
+                        const confirm = await vscode.window.showWarningMessage(i18n.t('accounts.confirmSwitch', { email: message.email }), { modal: true }, i18n.t('common.yes'));
                         if (confirm === i18n.t('common.yes')) {
                             await this.accountService.switchAccountWorkflow(message.email);
                         }
@@ -141,15 +141,15 @@ class AccountsWebviewProvider {
                         await this.accountRepo.setPreferredModel(message.preferredModel);
                     }
                     if (message.autoRefreshEnabled !== undefined) {
-                        await vscode.workspace.getConfiguration('antigravityHub').update('autoRefreshEnabled', message.autoRefreshEnabled, vscode.ConfigurationTarget.Global);
+                        await vscode.workspace.getConfiguration('agMulti').update('autoRefreshEnabled', message.autoRefreshEnabled, vscode.ConfigurationTarget.Global);
                     }
                     if (message.refreshIntervalMinutes !== undefined) {
-                        await vscode.workspace.getConfiguration('antigravityHub').update('refreshIntervalMinutes', message.refreshIntervalMinutes, vscode.ConfigurationTarget.Global);
+                        await vscode.workspace.getConfiguration('agMulti').update('refreshIntervalMinutes', message.refreshIntervalMinutes, vscode.ConfigurationTarget.Global);
                     }
                     if (message.language !== undefined) {
-                        const currentLang = vscode.workspace.getConfiguration('antigravityHub').get('language');
+                        const currentLang = vscode.workspace.getConfiguration('agMulti').get('language');
                         if (currentLang !== message.language) {
-                            await vscode.workspace.getConfiguration('antigravityHub').update('language', message.language, vscode.ConfigurationTarget.Global);
+                            await vscode.workspace.getConfiguration('agMulti').update('language', message.language, vscode.ConfigurationTarget.Global);
                             // Give VS Code a moment to apply the config change and trigger the listener
                             setTimeout(() => {
                                 this.refresh();
@@ -432,7 +432,7 @@ class AccountsWebviewProvider {
             }
             // ── Step 4: Build and encrypt the payload ──
             const payload = {
-                _format: 'antigravity-hub-backup',
+                _format: 'ag-multi-backup',
                 _version: 2,
                 exportedAt: new Date().toISOString(),
                 accounts: exportedAccounts,
@@ -440,15 +440,15 @@ class AccountsWebviewProvider {
             const jsonStr = JSON.stringify(payload);
             const encryptedContent = crypto_utils_1.CryptoUtils.encryptWithPassword(jsonStr, password);
             const envelope = {
-                _format: 'antigravity-hub-backup',
+                _format: 'ag-multi-backup',
                 _version: 2,
                 encrypted: encryptedContent,
             };
             // ── Step 5: Save to file ──
             const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri;
             const defaultUri = workspaceFolder
-                ? vscode.Uri.joinPath(workspaceFolder, 'antigravity-backup.json')
-                : vscode.Uri.file(path.join(os.homedir(), 'Desktop', 'antigravity-backup.json'));
+                ? vscode.Uri.joinPath(workspaceFolder, 'ag-multi-backup.json')
+                : vscode.Uri.file(path.join(os.homedir(), 'Desktop', 'ag-multi-backup.json'));
             const saveUri = await vscode.window.showSaveDialog({
                 defaultUri,
                 filters: { 'JSON Files': ['json'] },
@@ -488,7 +488,7 @@ class AccountsWebviewProvider {
             try {
                 // Try parsing as JSON first (v2 encrypted envelope or raw JSON)
                 const parsed = JSON.parse(rawContent);
-                if (parsed._format === 'antigravity-hub-backup' && parsed._version === 2 && parsed.encrypted) {
+                if (parsed._format === 'ag-multi-backup' && parsed._version === 2 && parsed.encrypted) {
                     // ── v2 Encrypted format ──
                     const password = await vscode.window.showInputBox({
                         prompt: i18n.t('accounts.importPasswordPrompt'),
@@ -509,12 +509,38 @@ class AccountsWebviewProvider {
                         return;
                     }
                 }
-                else if (parsed._format === 'antigravity-hub-backup' && parsed._version === 1) {
+                else if (parsed._format === 'ag-multi-backup' && parsed._version === 1) {
                     // ── v1 Legacy unencrypted (already parsed as JSON) ──
                     vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
                     payload = parsed;
                     // Override version for internal consistency
                     payload._version = 2;
+                }
+                else if (parsed._format === 'antigravity-hub-backup') {
+                    // Support old format import
+                    if (parsed._version === 2 && parsed.encrypted) {
+                        const password = await vscode.window.showInputBox({
+                            prompt: i18n.t('accounts.importPasswordPrompt'),
+                            password: true,
+                            placeHolder: i18n.t('accounts.importPasswordPlaceholder'),
+                        });
+                        if (!password) {
+                            this._view?.webview.postMessage({ command: 'hideLoading' });
+                            return;
+                        }
+                        try {
+                            const decrypted = crypto_utils_1.CryptoUtils.decryptWithPassword(parsed.encrypted, password);
+                            payload = JSON.parse(decrypted);
+                        }
+                        catch {
+                            this._view?.webview.postMessage({ command: 'hideLoading' });
+                            vscode.window.showErrorMessage(i18n.t('accounts.wrongPassword'));
+                            return;
+                        }
+                    }
+                    else {
+                        payload = parsed;
+                    }
                 }
                 else {
                     throw new Error('Unknown format');
@@ -525,7 +551,7 @@ class AccountsWebviewProvider {
                 try {
                     const jsonStr = Buffer.from(rawContent, 'base64').toString('utf-8');
                     const legacyPayload = JSON.parse(jsonStr);
-                    if (legacyPayload._format === 'antigravity-hub-backup' && legacyPayload._version === 1) {
+                    if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'antigravity-hub-backup') && legacyPayload._version === 1) {
                         vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
                         payload = legacyPayload;
                     }
@@ -542,7 +568,7 @@ class AccountsWebviewProvider {
                 }
             }
             // ── Validate structure ──
-            if (payload._format !== 'antigravity-hub-backup' ||
+            if ((payload._format !== 'ag-multi-backup' && payload._format !== 'antigravity-hub-backup') ||
                 !Array.isArray(payload.accounts) ||
                 payload.accounts.length === 0) {
                 this._view?.webview.postMessage({ command: 'hideLoading' });
@@ -628,7 +654,7 @@ class AccountsWebviewProvider {
         const isRtl = i18n.isRtl();
         // ── Not-Antigravity screen ──
         if (!this.isAntigravityEditor()) {
-            const logoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'only_logo.png'));
+            const logoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'brand-logo.svg'));
             return `<!DOCTYPE html>
       <html lang="${i18n.getLocale()}" dir="${isRtl ? 'rtl' : 'ltr'}">
       <head>
@@ -668,9 +694,9 @@ class AccountsWebviewProvider {
       </body>
       </html>`;
         }
-        const configLanguage = vscode.workspace.getConfiguration('antigravityHub').get('language', 'auto');
-        const configAutoRefresh = vscode.workspace.getConfiguration('antigravityHub').get('autoRefreshEnabled', true);
-        const configRefreshInterval = vscode.workspace.getConfiguration('antigravityHub').get('refreshIntervalMinutes', 15);
+        const configLanguage = vscode.workspace.getConfiguration('agMulti').get('language', 'auto');
+        const configAutoRefresh = vscode.workspace.getConfiguration('agMulti').get('autoRefreshEnabled', true);
+        const configRefreshInterval = vscode.workspace.getConfiguration('agMulti').get('refreshIntervalMinutes', 15);
         const accounts = await this.accountRepo.getAccountSummaries();
         // ── Use the cached pinned active account (set by detectAndPinActiveAccount) ──
         // This does NOT re-read from state.vscdb; it uses the result of the last
@@ -834,14 +860,16 @@ class AccountsWebviewProvider {
             // Generate Models HTML
             const modelsHtml = processedModels.length > 0
                 ? processedModels.map(m => {
-                    const displayKey = m.key.endsWith('image') ? `${m.key} 🖼️` : m.key;
+                    const isImage = m.key.endsWith('image');
+                    const displayKey = isImage ? m.key : m.key;
+                    const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
                     const timeStr = formatTime(m.resetTime);
                     // Determine progress bar color class and alert
                     let colorClass = 'bg-high';
                     let alertIcon = '';
                     if (m.value < 20) {
                         colorClass = 'bg-low';
-                        alertIcon = ` <span title="${i18n.t('webview.veryLowBalance')}">❗</span>`;
+                        alertIcon = ` <span class="critical-alert" title="${i18n.t('webview.veryLowBalance')}"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm0 3.2L2.6 13h10.8L8 4.2zM7 11h2v1H7v-1zm0-4h2v3H7V7z"/></svg></span>`;
                     }
                     else if (m.value < 32) {
                         colorClass = 'bg-low';
@@ -852,7 +880,7 @@ class AccountsWebviewProvider {
                     return `
             <div class="model-card" data-model-key="${m.key}" onclick="selectModel(this, '${acc.email}', '${m.key}')" style="cursor: pointer;" title="${i18n.t('webview.selectThisModel')}">
               <div class="model-header">
-                <span class="model-name">${displayKey}</span>
+                <span class="model-name">${displayKey}${imageBadge}</span>
                 <span class="model-reset">${timeStr}</span>
               </div>
               <div class="progress-bar-container">
@@ -867,13 +895,15 @@ class AccountsWebviewProvider {
             let collapseHeaderHtml = '';
             const wrapperId = `collapse-${acc.email.replace(/[@.]/g, '-')}`;
             if (preferredModelData) {
-                const displayKey = preferredModelData.key.endsWith('image') ? `${preferredModelData.key} 🖼️` : preferredModelData.key;
+                const isImage = preferredModelData.key.endsWith('image');
+                const displayKey = isImage ? preferredModelData.key : preferredModelData.key;
+                const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
                 const timeStr = formatTime(preferredModelData.resetTime);
                 let colorClass = 'bg-high';
                 let alertIcon = '';
                 if (preferredModelData.value < 20) {
                     colorClass = 'bg-low';
-                    alertIcon = ` <span title="${i18n.t('webview.veryLowBalance')}">❗</span>`;
+                    alertIcon = ` <span class="critical-alert" title="${i18n.t('webview.veryLowBalance')}" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm0 3.2L2.6 13h10.8L8 4.2zM7 11h2v1H7v-1zm0-4h2v3H7V7z"/></svg></span>`;
                 }
                 else if (preferredModelData.value < 32) {
                     colorClass = 'bg-low';
@@ -886,11 +916,11 @@ class AccountsWebviewProvider {
             <span class="collapse-title">${i18n.t('accounts.models')}</span>
             <div class="collapse-header-right">
                <div class="pref-badge preferred-model-card" data-model-key="${preferredModelData.key}" onclick="event.stopPropagation(); selectModel(this, '${acc.email}', '${preferredModelData.key}')" title="${i18n.t('webview.activatePreferredModel')}">
-                 <span class="pref-badge-name">${displayKey}</span>
+                 <span class="pref-badge-name">${displayKey}${imageBadge}</span>
                  <div class="pref-badge-bar"><div class="progress-bar ${colorClass}" style="width: ${preferredModelData.value}%"></div></div>
                  <span class="pref-badge-val ${colorClass}-text">${preferredModelData.value}%${alertIcon}</span>
                </div>
-               <span class="collapse-icon">▼</span>
+               <span class="collapse-icon"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.976 10.072l4.357-4.357.62.618L8.285 11l-.309.309L7.667 11 3 6.333l.619-.618 4.357 4.357z"/></svg></span>
             </div>
          </div>
          `;
@@ -899,7 +929,7 @@ class AccountsWebviewProvider {
                 collapseHeaderHtml = `
          <div class="collapse-header normal-collapse" onclick="toggleModels(this, '${wrapperId}')" title="${i18n.t('webview.showAvailableModels')}">
             <span class="collapse-title">${i18n.t('accounts.availableModels', { count: processedModels.length })}</span>
-            <span class="collapse-icon">▼</span>
+            <span class="collapse-icon"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.976 10.072l4.357-4.357.62.618L8.285 11l-.309.309L7.667 11 3 6.333l.619-.618 4.357 4.357z"/></svg></span>
          </div>
          `;
             }
@@ -912,7 +942,7 @@ class AccountsWebviewProvider {
             // For expired accounts, show a warning banner instead of models
             const expiredBannerHtml = isExpired ? `
         <div class="expired-banner">
-          <span class="expired-banner-icon">⚠️</span>
+          <span class="expired-banner-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm0 3.2L2.6 13h10.8L8 4.2zM7 11h2v1H7v-1zm0-4h2v3H7V7z"/></svg></span>
           <span class="expired-banner-text">${i18n.t('accounts.expiredBanner')}</span>
         </div>
       ` : '';
@@ -965,7 +995,7 @@ class AccountsWebviewProvider {
       `;
         }).join('') : `
       <div class="empty-state">
-        <div class="empty-icon">📭</div>
+        <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style="opacity:0.5;"><path d="M14 3H2v1h12V3zm0 3H2v1h12V6zm-7 3H2v1h5V9zm7 0h-3v1h3V9zM2 12h5v1H2v-1zm12 0h-3v1h3v-1z"/></svg></div>
         <p>${i18n.t('accounts.noAccountsRegistered')}</p>
         <button class="btn btn-primary main-btn" onclick="sendMessage('addAccount')">${i18n.t('accounts.addNewAccount')}</button>
       </div>
@@ -1499,6 +1529,18 @@ class AccountsWebviewProvider {
             line-height: 1.4;
           }
 
+          .image-badge-icon, .critical-alert {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            margin-inline-start: 4px;
+            opacity: 0.8;
+          }
+          .critical-alert {
+            color: var(--danger-color);
+            animation: fadeIn 0.5s ease-in-out infinite alternate;
+          }
+
           @keyframes subtlePulse {
             0%, 100% { border-color: rgba(204, 167, 0, 0.3); }
             50% { border-color: rgba(204, 167, 0, 0.6); }
@@ -1860,11 +1902,11 @@ class AccountsWebviewProvider {
         <div class="header-actions">
           <h2>${i18n.t('accounts.title')}</h2>
           <div style="display:flex;align-items:center;gap:4px;">
-            <button id="cancelRefreshBtn" class="btn-cancel-refresh" onclick="showCancelConfirm()" title="${i18n.t('accounts.cancelRefresh')}">✖ ${i18n.t('accounts.cancelRefresh')}</button>
-            <button id="refreshBtn" class="btn-icon" onclick="handleRefresh()" title="${i18n.t('commands.refreshBalances.title')}">🔄</button>
-            <button id="addBtn" class="btn-icon" onclick="sendMessage('addAccount')" title="${i18n.t('commands.addAccount.title')}">➕</button>
+            <button id="cancelRefreshBtn" class="btn-cancel-refresh" onclick="showCancelConfirm()" title="${i18n.t('accounts.cancelRefresh')}"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="margin-inline-end:4px;"><path d="M1.414 0L0 1.414l6.586 6.586L0 14.586 1.414 16l6.586-6.586L14.586 16 16 14.586l-6.586-6.586L16 1.414 14.586 0 8 6.586 1.414 0z"/></svg> ${i18n.t('accounts.cancelRefresh')}</button>
+            <button id="refreshBtn" class="btn-icon" onclick="handleRefresh()" title="${i18n.t('commands.refreshBalances.title')}"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M13.6 2.318A7.447 7.447 0 008 0C3.589 0 0 3.589 0 8s3.589 8 8 8a7.447 7.447 0 005.6-2.318l-.707-.707A6.452 6.452 0 018 15c-3.86 0-7-3.14-7-7s3.14-7 7-7c1.772 0 3.391.662 4.629 1.753l-1.343 1.344L16 5V0l-1.693 1.611-.707.707z"/></svg></button>
+            <button id="addBtn" class="btn-icon" onclick="sendMessage('addAccount')" title="${i18n.t('commands.addAccount.title')}"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M14 7H9V2H7v5H2v2h5v5h2V9h5V7z"/></svg></button>
             <div class="menu-wrapper">
-              <button class="btn-icon" onclick="toggleMenu(event)" title="${i18n.t('accounts.more')}" id="menuBtn">⋮</button>
+              <button class="btn-icon" onclick="toggleMenu(event)" title="${i18n.t('accounts.more')}" id="menuBtn"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></button>
               <div class="dropdown-menu" id="dropdownMenu">
                 <button class="dropdown-item" onclick="handleMenuAction('export')" ${accounts.length === 0 ? 'disabled' : ''}>
                   <span class="dropdown-icon"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.5 2.5l3.5 3.5-1.5 1.5L8.5 5.5v7h-1v-7L5.5 7.5 4 6l4-3.5zM14 14v1H2v-1h12z"/></svg></span> ${i18n.t('accounts.exportAccounts')}
@@ -1906,7 +1948,7 @@ class AccountsWebviewProvider {
           ${accountCardsHtml}
           <!-- Search No Results -->
           <div id="searchNoResults" class="search-no-results">
-            <div class="search-no-results-icon">🔍</div>
+            <div class="search-no-results-icon"><svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor"><path d="M11.854 10.39l4.146 4.147-.707.707-4.147-4.146a6.5 6.5 0 1 1 .708-.708zM6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z"/></svg></div>
             <p>${i18n.t('accounts.noSearchResults')}</p>
           </div>
         </div>

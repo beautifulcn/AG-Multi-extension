@@ -42,30 +42,43 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PathUtils = void 0;
 const os = __importStar(require("os"));
 const path = __importStar(require("path"));
+const fs = __importStar(require("fs"));
 class PathUtils {
     /**
      * Gets the root data directory for Antigravity based on the OS.
-     * - Windows: %APPDATA%\Antigravity
-     * - macOS: ~/Library/Application Support/Antigravity
-     * - Linux: ~/.config/Antigravity
+     * Automatically detects between the legacy "Antigravity" and new "Antigravity IDE" directories.
+     *
+     * - Windows: %APPDATA%\Antigravity [IDE]
+     * - macOS: ~/Library/Application Support/Antigravity [IDE]
+     * - Linux: ~/.config/Antigravity [IDE]
      */
     static getAntigravityDataPath() {
         const platform = os.platform();
         const homeDir = os.homedir();
+        const names = ['Antigravity IDE', 'Antigravity'];
+        let baseConfigPath = '';
         switch (platform) {
             case 'win32':
-                // Fallback to constructed path if APPDATA is somehow missing
-                const appData = process.env.APPDATA || path.join(homeDir, 'AppData', 'Roaming');
-                return path.join(appData, 'Antigravity');
+                baseConfigPath = process.env.APPDATA || path.join(homeDir, 'AppData', 'Roaming');
+                break;
             case 'darwin':
-                return path.join(homeDir, 'Library', 'Application Support', 'Antigravity');
+                baseConfigPath = path.join(homeDir, 'Library', 'Application Support');
+                break;
             case 'linux':
-                // Respect XDG_CONFIG_HOME if set, otherwise default to ~/.config
-                const configHome = process.env.XDG_CONFIG_HOME || path.join(homeDir, '.config');
-                return path.join(configHome, 'Antigravity');
+                baseConfigPath = process.env.XDG_CONFIG_HOME || path.join(homeDir, '.config');
+                break;
             default:
                 throw new Error(`Unsupported operating system: ${platform}`);
         }
+        // Return the first path that actually exists
+        for (const name of names) {
+            const fullPath = path.join(baseConfigPath, name);
+            if (fs.existsSync(fullPath)) {
+                return fullPath;
+            }
+        }
+        // Default to the new name if neither exists
+        return path.join(baseConfigPath, 'Antigravity IDE');
     }
     /**
      * Gets the path to the SQLite state database where Antigravity stores OAuth tokens.

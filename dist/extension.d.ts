@@ -1,5 +1,5 @@
 /**
- * Antigravity Hub — VS Code Extension Entry Point
+ * AG Multi — VS Code Extension Entry Point
  *
  * This is the main activation/deactivation entry for the extension.
  * It follows the Composition Root pattern: all dependencies are wired here

@@ -2,7 +2,7 @@
  * Extension Configuration — Centralized configuration access
  *
  * Wraps VS Code's configuration API with typed accessors
- * for all Antigravity Hub settings.
+ * for all Antigravity Account Manager settings.
  */
 import * as vscode from 'vscode';
 export declare class ExtensionConfig {

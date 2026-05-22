@@ -4,9 +4,9 @@
  * All magic strings, URLs, and fixed values are centralized here.
  * No hardcoded strings should appear outside this file.
  */
-export declare const EXTENSION_ID = "antigravity-hub";
-export declare const EXTENSION_DISPLAY_NAME = "Antigravity Hub";
-export declare const EXTENSION_PREFIX = "antigravity-hub";
+export declare const EXTENSION_ID = "ag-multi";
+export declare const EXTENSION_DISPLAY_NAME = "AG Multi";
+export declare const EXTENSION_PREFIX = "ag-multi";
 export declare const OAUTH: {
     readonly CLIENT_ID: string;
     readonly CLIENT_SECRET: string;
