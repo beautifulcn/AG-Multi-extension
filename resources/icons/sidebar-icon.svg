@@ -1,13 +1,10 @@
 <svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Bottom Layer (Shadow/Multi) -->
-  <rect x="20" y="12" width="56" height="56" rx="10" stroke="currentColor" stroke-width="4" stroke-opacity="0.25"/>
+  <!-- Outer Orbit (Representing Multiple Accounts) -->
+  <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="6" stroke-dasharray="12 8" stroke-opacity="0.6" />
 
-  <!-- Middle Layer (Multi) -->
-  <rect x="12" y="24" width="56" height="56" rx="10" stroke="currentColor" stroke-width="5" stroke-opacity="0.5"/>
+  <!-- Core Antigravity 'A' Symbol -->
+  <path d="M50 20L25 75H35L40 63H60L65 75H75L50 20ZM44 53L50 38L56 53H44Z" fill="currentColor"/>
 
-  <!-- Top Active Layer -->
-  <rect x="28" y="32" width="60" height="60" rx="12" stroke="currentColor" stroke-width="7" fill="none"/>
-
-  <!-- Stylized 'A' Symbol in the active layer -->
-  <path d="M58 48L46 76H52L54.5 70H61.5L64 76H70L58 48ZM55.5 65L58 59L60.5 65H55.5Z" fill="currentColor"/>
+  <!-- "Floating" point to emphasize Antigravity and Selection -->
+  <circle cx="50" cy="85" r="5" fill="currentColor" />
 </svg>
