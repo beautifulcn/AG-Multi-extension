@@ -2,10 +2,10 @@
 - [x] Researching Project Version and Build System
     - [x] Explore project structure
     - [x] Locate version definition files
-- [/] Upgrade version to 3.0.0 and Rename to `ag-multi`
-    - [/] Update `package.json`
-    - [ ] Update `src/core/constants/app.constants.ts`
-    - [ ] Update source code references (commands, views, etc.)
-    - [ ] Update documentation (`README.md`)
-- [ ] Compile the plugin
-- [ ] Verify the build
+- [x] Upgrade version to 3.0.0 and Rename to `ag-multi`
+    - [x] Update `package.json`
+    - [x] Update `src/core/constants/app.constants.ts`
+    - [x] Update source code references (commands, views, etc.)
+    - [x] Update documentation (`README.md`)
+- [x] Compile the plugin
+- [x] Verify the build

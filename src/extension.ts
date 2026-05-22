@@ -61,7 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // ── Listen for configuration changes ──
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('antigravityHub.language')) {
+      if (e.affectsConfiguration('agMulti.language')) {
         updateLanguage();
       }
     })
@@ -114,22 +114,22 @@ function registerCommands(
   // No longer syncing on startup, webview detects it dynamically on render.
 
   disposables.push(
-    vscode.commands.registerCommand('antigravity-hub.openPanel', () => {
+    vscode.commands.registerCommand('ag-multi.openPanel', () => {
       // Focus the webview panel in the sidebar
-      vscode.commands.executeCommand('antigravity-hub.accountsView.focus');
+      vscode.commands.executeCommand('ag-multi.accountsView.focus');
     })
   );
 
 
 
   disposables.push(
-    vscode.commands.registerCommand('antigravity-hub.addAccount', async () => {
+    vscode.commands.registerCommand('ag-multi.addAccount', async () => {
       await accountService.addAccountWorkflow();
     })
   );
 
   disposables.push(
-    vscode.commands.registerCommand('antigravity-hub.switchAccount', async () => {
+    vscode.commands.registerCommand('ag-multi.switchAccount', async () => {
       // Temporary quick pick until UI is built
       const accounts = await accountRepo.getAccountSummaries();
       if (accounts.length === 0) {
@@ -165,13 +165,13 @@ function registerCommands(
   );
 
   disposables.push(
-    vscode.commands.registerCommand('antigravity-hub.refreshBalances', async () => {
+    vscode.commands.registerCommand('ag-multi.refreshBalances', async () => {
       await accountService.refreshBalancesWorkflow(true);
     })
   );
 
   disposables.push(
-    vscode.commands.registerCommand('antigravity-hub.setLanguage', async () => {
+    vscode.commands.registerCommand('ag-multi.setLanguage', async () => {
       const languages = [
         { label: i18n.t('webview.languageAuto'), description: 'auto' },
         ...i18n.getAvailableLocales().map((locale) => ({
@@ -185,9 +185,9 @@ function registerCommands(
       });
 
       if (picked) {
-        const extConfig = vscode.workspace.getConfiguration('antigravityHub');
+        const extConfig = vscode.workspace.getConfiguration('agMulti');
         await extConfig.update('language', picked.description, vscode.ConfigurationTarget.Global);
-        vscode.commands.executeCommand('antigravity-hub.openPanel'); // trigger webview focus to reflect changes if possible
+        vscode.commands.executeCommand('ag-multi.openPanel'); // trigger webview focus to reflect changes if possible
       }
     })
   );

@@ -1,8 +1,8 @@
 {
-  "name": "antigravity-hub",
+  "name": "ag-multi",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.2.0",
+  "version": "3.0.0",
   "publisher": "devhakeem5",
   "repository": {
     "type": "git",
@@ -42,31 +42,31 @@
     "onStartupFinished"
   ],
   "main": "./dist/extension.js",
-  "icon": "resources/icons/logo_with_title_bordered.png",
+  "icon": "resources/icons/icon.png",
   "contributes": {
     "commands": [
       {
-        "command": "antigravity-hub.openPanel",
+        "command": "ag-multi.openPanel",
         "title": "%command.openPanel%",
         "category": "AG Multi"
       },
       {
-        "command": "antigravity-hub.addAccount",
+        "command": "ag-multi.addAccount",
         "title": "%command.addAccount%",
         "category": "AG Multi"
       },
       {
-        "command": "antigravity-hub.switchAccount",
+        "command": "ag-multi.switchAccount",
         "title": "%command.switchAccount%",
         "category": "AG Multi"
       },
       {
-        "command": "antigravity-hub.refreshBalances",
+        "command": "ag-multi.refreshBalances",
         "title": "%command.refreshBalances%",
         "category": "AG Multi"
       },
       {
-        "command": "antigravity-hub.setLanguage",
+        "command": "ag-multi.setLanguage",
         "title": "%command.setLanguage%",
         "category": "AG Multi"
       }
@@ -74,17 +74,17 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "antigravity-hub",
+          "id": "ag-multi",
           "title": "AG Multi",
           "icon": "resources/icons/sidebar-icon.svg"
         }
       ]
     },
     "views": {
-      "antigravity-hub": [
+      "ag-multi": [
         {
           "type": "webview",
-          "id": "antigravity-hub.accountsView",
+          "id": "ag-multi.accountsView",
           "name": "%view.accounts%",
           "icon": "resources/icons/sidebar-icon.svg"
         }
@@ -92,22 +92,22 @@
     },
     "keybindings": [
       {
-        "command": "antigravity-hub.openPanel",
+        "command": "ag-multi.openPanel",
         "key": "ctrl+shift+a",
         "mac": "cmd+shift+a"
       },
       {
-        "command": "antigravity-hub.switchAccount",
+        "command": "ag-multi.switchAccount",
         "key": "ctrl+shift+s",
         "mac": "cmd+shift+s"
       },
       {
-        "command": "antigravity-hub.addAccount",
+        "command": "ag-multi.addAccount",
         "key": "ctrl+shift+n",
         "mac": "cmd+shift+n"
       },
       {
-        "command": "antigravity-hub.refreshBalances",
+        "command": "ag-multi.refreshBalances",
         "key": "ctrl+shift+r",
         "mac": "cmd+shift+r"
       }
@@ -115,7 +115,7 @@
     "configuration": {
       "title": "%config.title%",
       "properties": {
-        "antigravityHub.language": {
+        "agMulti.language": {
           "type": "string",
           "default": "auto",
           "enum": [
@@ -130,19 +130,19 @@
           ],
           "description": "%config.language%"
         },
-        "antigravityHub.autoRefreshEnabled": {
+        "agMulti.autoRefreshEnabled": {
           "type": "boolean",
           "default": true,
           "description": "%config.autoRefreshEnabled%"
         },
-        "antigravityHub.refreshIntervalMinutes": {
+        "agMulti.refreshIntervalMinutes": {
           "type": "number",
           "default": 15,
           "minimum": 1,
           "maximum": 120,
           "description": "%config.refreshIntervalMinutes%"
         },
-        "antigravityHub.lowCreditThreshold": {
+        "agMulti.lowCreditThreshold": {
           "type": "number",
           "default": 100,
           "minimum": 10,

@@ -12,9 +12,13 @@ AG Multi 是一款专为 Antigravity IDE 设计的账户切换与管理插件。
 1. 在 IDE 中选择 `Extensions` 面板。
 2. 点击右上角的 `...` 菜单。
 3. 选择 `Install from VSIX...`。
-4. 选择打包生成的 `antigravity-hub-0.2.0.vsix` 文件。
+4. 选择打包生成的 `ag-multi-3.0.0.vsix` 文件。
 
 ## 版本记录
+### 3.0.0
+- 项目重命名为 "ag-multi"。
+- 版本升级至 3.0.0。
+
 ### 0.2.0
 - 适配新的程序目录名 "Antigravity IDE"。
 - 优化进程检测逻辑，支持平滑重启。

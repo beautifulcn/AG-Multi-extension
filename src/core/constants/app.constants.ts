@@ -6,9 +6,9 @@
  */
 
 // ── Extension Identity ──
-export const EXTENSION_ID = 'antigravity-hub';
+export const EXTENSION_ID = 'ag-multi';
 export const EXTENSION_DISPLAY_NAME = 'AG Multi';
-export const EXTENSION_PREFIX = 'antigravity-hub';
+export const EXTENSION_PREFIX = 'ag-multi';
 
 // ── OAuth Configuration ──
 export const OAUTH = {

@@ -1,48 +1,62 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Cyan to Blue Gradient -->
-    <linearGradient id="grad_left" x1="100" y1="400" x2="250" y2="100" gradientUnits="userSpaceOnUse">
+    <!-- Cyan Flow Gradient -->
+    <linearGradient id="cyan_flow" x1="50" y1="450" x2="256" y2="80" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#00FFFF" />
+      <stop offset="60%" stop-color="#0099FF" />
       <stop offset="100%" stop-color="#2E3192" />
     </linearGradient>
 
-    <!-- Purple to Magenta Gradient -->
-    <linearGradient id="grad_right" x1="412" y1="400" x2="262" y2="100" gradientUnits="userSpaceOnUse">
+    <!-- Purple Flow Gradient -->
+    <linearGradient id="purple_flow" x1="462" y1="450" x2="256" y2="80" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#662D91" />
+      <stop offset="50%" stop-color="#912D91" />
       <stop offset="100%" stop-color="#EC008C" />
     </linearGradient>
 
-    <!-- Crossbar Gradient -->
-    <linearGradient id="grad_cross" x1="150" y1="350" x2="362" y2="350" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00D2FF" stop-opacity="0.8" />
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9" />
-      <stop offset="100%" stop-color="#912D91" stop-opacity="0.8" />
+    <!-- Edge Highlight (White inner glow) -->
+    <linearGradient id="edge_glow" x1="256" y1="80" x2="256" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="white" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="white" stop-opacity="0" />
     </linearGradient>
 
-    <!-- Central Flare -->
-    <radialGradient id="flare" cx="256" cy="300" r="80" fx="256" fy="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="white" stop-opacity="0.8" />
+    <!-- Shadow for Intersection -->
+    <radialGradient id="soft_shadow" cx="256" cy="310" r="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="black" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="black" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Flare Highlight -->
+    <radialGradient id="flare_v2" cx="256" cy="315" r="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="white" stop-opacity="0.7" />
+      <stop offset="40%" stop-color="#00FFFF" stop-opacity="0.2" />
       <stop offset="100%" stop-color="white" stop-opacity="0" />
     </radialGradient>
 
-    <!-- Outer Glow Filter -->
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="15" result="blur" />
+    <filter id="neon_blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
   </defs>
 
-  <g filter="url(#glow)">
-    <!-- Right Leg (Behind at top, front at bottom) -->
-    <path d="M256 80 C320 80 440 350 440 400 C440 450 380 430 350 410 L256 340 L162 410 C132 430 72 450 72 400 C72 350 192 80 256 80 Z" fill="url(#grad_right)" opacity="0.9" />
+  <g filter="url(#neon_blur)">
+    <!-- Main Ribbon: Right Side (Purple/Magenta) - Lower depth -->
+    <path d="M256 70 C280 70 450 380 450 420 C450 470 380 445 350 425 C300 390 256 310 256 310" stroke="url(#purple_flow)" stroke-width="45" stroke-linecap="round" fill="none" opacity="0.9" />
 
-    <!-- Left Leg (Overlaying) -->
-    <path d="M256 80 C192 80 72 350 72 400 C72 450 132 430 162 410 L256 340 L350 410 C380 430 440 450 440 400 C440 350 320 80 256 80 Z" fill="url(#grad_left)" opacity="0.85" style="mix-blend-mode: screen;" />
+    <!-- Main Ribbon: Left Side (Cyan/Blue) - Upper depth -->
+    <path d="M256 70 C230 70 60 380 60 420 C60 470 130 445 160 425 C210 390 256 310 256 310" stroke="url(#cyan_flow)" stroke-width="45" stroke-linecap="round" fill="none" opacity="0.85" style="mix-blend-mode: screen;" />
 
-    <!-- Ribbon Crossing Detail (Simulating the twist) -->
-    <path d="M162 410 Q256 320 350 410 Q256 360 162 410 Z" fill="url(#grad_cross)" />
+    <!-- Cross-Connection (Twist detail) -->
+    <path d="M150 420 C200 385 310 385 360 420" stroke="url(#edge_glow)" stroke-width="25" stroke-linecap="round" fill="none" opacity="0.6" style="mix-blend-mode: overlay;" />
 
-    <!-- Central Highlight Flare -->
-    <circle cx="256" cy="330" r="50" fill="url(#flare)" />
+    <!-- Intersection Shadow (Adds life/depth) -->
+    <circle cx="256" cy="320" r="60" fill="url(#soft_shadow)" />
+
+    <!-- Organic Core Glow -->
+    <circle cx="256" cy="325" r="45" fill="url(#flare_v2)" />
+
+    <!-- Fine Edge Highlights (The "Spiritual" touch) -->
+    <path d="M256 75 C235 75 75 375 75 415" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.3" />
+    <path d="M256 75 C275 75 435 375 435 415" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.3" />
   </g>
 </svg>
