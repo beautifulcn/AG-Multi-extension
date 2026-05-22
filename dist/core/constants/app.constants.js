@@ -8,9 +8,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.STORAGE_JSON_KEYS = exports.PERSONAL_EMAIL_DOMAINS = exports.DEFAULTS = exports.SENTINEL_KEYS = exports.STATE_DB_KEYS = exports.SECRET_KEYS = exports.STORAGE_KEYS = exports.API = exports.OAUTH = exports.EXTENSION_PREFIX = exports.EXTENSION_DISPLAY_NAME = exports.EXTENSION_ID = void 0;
 // ── Extension Identity ──
-exports.EXTENSION_ID = 'antigravity-hub';
-exports.EXTENSION_DISPLAY_NAME = 'Antigravity Hub';
-exports.EXTENSION_PREFIX = 'antigravity-hub';
+exports.EXTENSION_ID = 'ag-multi';
+exports.EXTENSION_DISPLAY_NAME = 'AG Multi';
+exports.EXTENSION_PREFIX = 'ag-multi';
 // ── OAuth Configuration ──
 exports.OAUTH = {
     CLIENT_ID: '1071006060591-tmhssin2h21lcre235vtolojh4g403ep' + '.apps.googleusercontent.com',

@@ -102,6 +102,10 @@ function compareVersions(a, b) {
 function detectVersionWindows() {
     // Try to find Antigravity executable and read its FileVersion via PowerShell
     const possiblePaths = [
+        path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity IDE', 'Antigravity IDE.exe'),
+        path.join(process.env.PROGRAMFILES || '', 'Antigravity IDE', 'Antigravity IDE.exe'),
+        path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity IDE', 'Antigravity.exe'),
+        path.join(process.env.PROGRAMFILES || '', 'Antigravity IDE', 'Antigravity.exe'),
         path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe'),
         path.join(process.env.PROGRAMFILES || '', 'Antigravity', 'Antigravity.exe'),
     ];
@@ -121,26 +125,33 @@ function detectVersionWindows() {
     return null;
 }
 function detectVersionMacOS() {
-    const plistPath = '/Applications/Antigravity.app/Contents/Info.plist';
-    if (fs.existsSync(plistPath)) {
-        try {
-            const output = (0, child_process_1.execSync)(`/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${plistPath}"`, { encoding: 'utf-8', timeout: 5000 }).trim();
-            if (output && /^\d+\.\d+/.test(output)) {
-                return { full: output, short: extractShortVersion(output) };
+    const possiblePaths = [
+        '/Applications/Antigravity IDE.app/Contents/Info.plist',
+        '/Applications/Antigravity.app/Contents/Info.plist',
+    ];
+    for (const plistPath of possiblePaths) {
+        if (fs.existsSync(plistPath)) {
+            try {
+                const output = (0, child_process_1.execSync)(`/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${plistPath}"`, { encoding: 'utf-8', timeout: 5000 }).trim();
+                if (output && /^\d+\.\d+/.test(output)) {
+                    return { full: output, short: extractShortVersion(output) };
+                }
             }
-        }
-        catch (e) {
-            logger_1.Logger.getInstance().debug('Failed to read version from Info.plist');
+            catch (e) {
+                logger_1.Logger.getInstance().debug(`Failed to read version from ${plistPath}`);
+            }
         }
     }
     return null;
 }
 function detectVersionLinux() {
     // Try command line --version
-    const binaryNames = ['antigravity', 'Antigravity'];
+    const binaryNames = ['antigravity-ide', 'Antigravity IDE', 'antigravity', 'Antigravity'];
     for (const name of binaryNames) {
         try {
-            const output = (0, child_process_1.execSync)(`${name} --version 2>/dev/null`, {
+            // Escape spaces for shell if necessary
+            const escapedName = name.includes(' ') ? `"${name}"` : name;
+            const output = (0, child_process_1.execSync)(`${escapedName} --version 2>/dev/null`, {
                 encoding: 'utf-8',
                 timeout: 5000,
             }).trim();

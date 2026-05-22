@@ -145,13 +145,14 @@ class OAuthServer {
     getHtmlResponse(title, message, isSuccess) {
         const color = isSuccess ? '#22c55e' : '#ef4444'; // Green for success, Red for error
         const icon = isSuccess ? '✅' : '❌';
+        const appName = 'AG Multi';
         return `
       <!DOCTYPE html>
       <html lang="${i18n_service_1.I18nService.getInstance().getLocale()}" dir="${i18n_service_1.I18nService.getInstance().isRtl() ? 'rtl' : 'ltr'}">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Antigravity Hub - Authentication</title>
+        <title>${appName} - Authentication</title>
         <style>
           body {
             background-color: #110c18;
@@ -196,16 +197,29 @@ class OAuthServer {
             background-color: #6b21a8;
             color: white;
             border: none;
-            padding: 10px 24px;
-            border-radius: 6px;
+            padding: 12px 28px;
+            border-radius: 8px;
             font-size: 1rem;
+            font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.2s;
+            transition: all 0.2s;
             text-decoration: none;
             display: inline-block;
+            box-shadow: 0 4px 12px rgba(107, 33, 168, 0.4);
           }
           .btn:hover {
             background-color: #9333ea;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(107, 33, 168, 0.5);
+          }
+          .btn:active {
+            transform: translateY(0);
+          }
+          .secondary-msg {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            display: none;
           }
           @keyframes popIn {
             0% { transform: scale(0); opacity: 0; }
@@ -217,14 +231,33 @@ class OAuthServer {
         <div class="container">
           <div class="icon">${icon}</div>
           <h1>${title}</h1>
-          <p>${message}</p>
-          <button class="btn" onclick="window.close()">${i18n_service_1.I18nService.getInstance().t('oauth.closeWindow')}</button>
+          <p id="main-message">${message}</p>
+          <button id="close-btn" class="btn" onclick="handleClose()">${i18n_service_1.I18nService.getInstance().t('oauth.closeWindow')}</button>
+          <div id="fallback-msg" class="secondary-msg">
+            ${i18n_service_1.I18nService.getInstance().getLocale().startsWith('zh')
+            ? '如果窗口没有自动关闭，请手动关闭此标签页。'
+            : 'If the window didn\'t close, you can safely close this tab manually.'}
+          </div>
         </div>
         <script>
+          function handleClose() {
+            window.close();
+            // If window.close() failed to execute immediately (blocked by browser),
+            // show the fallback message.
+            document.getElementById('fallback-msg').style.display = 'block';
+            document.getElementById('close-btn').innerText = '${i18n_service_1.I18nService.getInstance().getLocale().startsWith('zh') ? '请手动关闭' : 'Close Manually'}';
+          }
+
           // Attempt to auto-close the window after 3 seconds on success
           if (${isSuccess}) {
             setTimeout(() => {
-              try { window.close(); } catch(e) {}
+              try {
+                window.close();
+                // Check if it's still open (sometimes hard to detect but we can show the msg)
+                setTimeout(() => {
+                   document.getElementById('fallback-msg').style.display = 'block';
+                }, 100);
+              } catch(e) {}
             }, 3000);
           }
         </script>
