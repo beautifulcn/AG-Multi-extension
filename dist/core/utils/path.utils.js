@@ -1,0 +1,94 @@
+"use strict";
+/**
+ * Path Utilities
+ *
+ * Provides cross-platform path resolution for Antigravity's internal directories.
+ * Ensures the extension works identically on Windows, macOS, and Linux.
+ */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.PathUtils = void 0;
+const os = __importStar(require("os"));
+const path = __importStar(require("path"));
+class PathUtils {
+    /**
+     * Gets the root data directory for Antigravity based on the OS.
+     * - Windows: %APPDATA%\Antigravity
+     * - macOS: ~/Library/Application Support/Antigravity
+     * - Linux: ~/.config/Antigravity
+     */
+    static getAntigravityDataPath() {
+        const platform = os.platform();
+        const homeDir = os.homedir();
+        switch (platform) {
+            case 'win32':
+                // Fallback to constructed path if APPDATA is somehow missing
+                const appData = process.env.APPDATA || path.join(homeDir, 'AppData', 'Roaming');
+                return path.join(appData, 'Antigravity');
+            case 'darwin':
+                return path.join(homeDir, 'Library', 'Application Support', 'Antigravity');
+            case 'linux':
+                // Respect XDG_CONFIG_HOME if set, otherwise default to ~/.config
+                const configHome = process.env.XDG_CONFIG_HOME || path.join(homeDir, '.config');
+                return path.join(configHome, 'Antigravity');
+            default:
+                throw new Error(`Unsupported operating system: ${platform}`);
+        }
+    }
+    /**
+     * Gets the path to the SQLite state database where Antigravity stores OAuth tokens.
+     */
+    static getVscdbPath() {
+        return path.join(this.getAntigravityDataPath(), 'User', 'globalStorage', 'state.vscdb');
+    }
+    /**
+     * Checks if a path is absolute, if not resolves it against the extension root.
+     */
+    static resolveExtensionPath(extensionPath, relativePath) {
+        if (path.isAbsolute(relativePath)) {
+            return relativePath;
+        }
+        return path.join(extensionPath, relativePath);
+    }
+    /**
+     * Gets the path to storage.json where Antigravity stores telemetry fingerprints.
+     * This file sits alongside state.vscdb in the globalStorage directory.
+     */
+    static getStorageJsonPath() {
+        return path.join(this.getAntigravityDataPath(), 'storage.json');
+    }
+}
+exports.PathUtils = PathUtils;
+//# sourceMappingURL=path.utils.js.map

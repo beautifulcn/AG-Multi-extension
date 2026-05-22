@@ -1,0 +1,18 @@
+{
+  "extension.displayName": "AG Multi",
+  "extension.description": "Manage multiple Antigravity accounts seamlessly - switch, monitor credits, and auto-rotate with one click.",
+  "command.openPanel": "Open Account Manager",
+  "command.addAccount": "Add Account",
+  "command.switchAccount": "Switch Account",
+  "command.refreshBalances": "Refresh All Balances",
+  "command.setLanguage": "Set Language",
+  "config.title": "AG Multi",
+  "config.language": "Display language for the extension UI",
+  "config.language.auto": "Auto (Detect from Editor)",
+  "config.language.en": "English",
+  "config.language.zh-cn": "简体中文",
+  "config.autoRefreshEnabled": "Enable automatic balance refresh when opening the extension panel",
+  "config.refreshIntervalMinutes": "Interval in minutes for automatic balance refresh",
+  "config.lowCreditThreshold": "Credit threshold for low balance warning",
+  "view.accounts": "Accounts"
+}

@@ -1,0 +1,18 @@
+{
+  "extension.displayName": "AG Multi",
+  "extension.description": "无缝管理多个 Antigravity 账户 - 一键切换、监控积分和自动轮换。",
+  "command.openPanel": "打开账户管理器",
+  "command.addAccount": "添加账户",
+  "command.switchAccount": "切换账户",
+  "command.refreshBalances": "刷新所有余额",
+  "command.setLanguage": "设置语言",
+  "config.title": "AG Multi",
+  "config.language": "扩展程序界面的显示语言",
+  "config.language.auto": "自动（从编辑器检测）",
+  "config.language.en": "英语",
+  "config.language.zh-cn": "简体中文",
+  "config.autoRefreshEnabled": "打开扩展面板时启用自动余额刷新",
+  "config.refreshIntervalMinutes": "自动余额刷新的间隔时间（分钟）",
+  "config.lowCreditThreshold": "低积分警告的积分阈值",
+  "view.accounts": "账户"
+}

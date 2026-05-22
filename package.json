@@ -1,0 +1,178 @@
+{
+  "name": "antigravity-hub",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
+  "version": "0.2.0",
+  "publisher": "devhakeem5",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devhakeem5/antigravity-hub-extension"
+  },
+  "bugs": {
+    "url": "https://github.com/devhakeem5/antigravity-hub-extension/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "ag multi",
+    "antigravity",
+    "ag multi manager",
+    "antigravity account-manager",
+    "antigravity multi-account",
+    "antigravity accounts",
+    "antigravity credits",
+    "antigravity tokens",
+    "antigravity model",
+    "antigravity model balance",
+    "antigravity balance",
+    "antigravity ai",
+    "antigravity google-ai",
+    "antigravity credits",
+    "account-manager",
+    "google-ai",
+    "credits",
+    "multi-account"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "icon": "resources/icons/logo_with_title_bordered.png",
+  "contributes": {
+    "commands": [
+      {
+        "command": "antigravity-hub.openPanel",
+        "title": "%command.openPanel%",
+        "category": "AG Multi"
+      },
+      {
+        "command": "antigravity-hub.addAccount",
+        "title": "%command.addAccount%",
+        "category": "AG Multi"
+      },
+      {
+        "command": "antigravity-hub.switchAccount",
+        "title": "%command.switchAccount%",
+        "category": "AG Multi"
+      },
+      {
+        "command": "antigravity-hub.refreshBalances",
+        "title": "%command.refreshBalances%",
+        "category": "AG Multi"
+      },
+      {
+        "command": "antigravity-hub.setLanguage",
+        "title": "%command.setLanguage%",
+        "category": "AG Multi"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "antigravity-hub",
+          "title": "AG Multi",
+          "icon": "resources/icons/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "antigravity-hub": [
+        {
+          "type": "webview",
+          "id": "antigravity-hub.accountsView",
+          "name": "%view.accounts%",
+          "icon": "resources/icons/sidebar-icon.svg"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "antigravity-hub.openPanel",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a"
+      },
+      {
+        "command": "antigravity-hub.switchAccount",
+        "key": "ctrl+shift+s",
+        "mac": "cmd+shift+s"
+      },
+      {
+        "command": "antigravity-hub.addAccount",
+        "key": "ctrl+shift+n",
+        "mac": "cmd+shift+n"
+      },
+      {
+        "command": "antigravity-hub.refreshBalances",
+        "key": "ctrl+shift+r",
+        "mac": "cmd+shift+r"
+      }
+    ],
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "antigravityHub.language": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "en",
+            "zh-CN"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "%config.language.en%",
+            "%config.language.zh-cn%"
+          ],
+          "description": "%config.language%"
+        },
+        "antigravityHub.autoRefreshEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.autoRefreshEnabled%"
+        },
+        "antigravityHub.refreshIntervalMinutes": {
+          "type": "number",
+          "default": 15,
+          "minimum": 1,
+          "maximum": 120,
+          "description": "%config.refreshIntervalMinutes%"
+        },
+        "antigravityHub.lowCreditThreshold": {
+          "type": "number",
+          "default": 100,
+          "minimum": 10,
+          "description": "%config.lowCreditThreshold%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:sql.js --format=cjs --platform=node --minify",
+    "watch": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:sql.js --format=cjs --platform=node --sourcemap --watch",
+    "compile": "tsc -p ./",
+    "lint": "eslint src --ext ts",
+    "package": "npx -y @vscode/vsce package",
+    "package:win": "npx -y @vscode/vsce package --target win32-x64",
+    "package:mac": "npx -y @vscode/vsce package --target darwin-arm64 --target darwin-x64",
+    "package:linux": "npx -y @vscode/vsce package --target linux-x64",
+    "package:all": "npm run package:win && npm run package:mac && npm run package:linux"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "esbuild": "^0.20.0",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "sql.js": "^1.14.1"
+  }
+}
