@@ -53,7 +53,7 @@ class Logger {
     outputChannel;
     level = LogLevel.INFO;
     constructor() {
-        this.outputChannel = vscode.window.createOutputChannel('Antigravity Account Manager');
+        this.outputChannel = vscode.window.createOutputChannel('AG Multi');
     }
     static getInstance() {
         if (!Logger.instance) {
@@ -96,7 +96,7 @@ class Logger {
         this.outputChannel.appendLine(line);
         // Also log errors to console for debugging
         if (level === LogLevel.ERROR) {
-            console.error(`[Antigravity Hub] ${message}`, ...args);
+            console.error(`[AG Multi] ${message}`, ...args);
         }
     }
 }

@@ -41,7 +41,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ExtensionConfig = void 0;
 const vscode = __importStar(require("vscode"));
-const CONFIG_SECTION = 'antigravityHub';
+const CONFIG_SECTION = 'agMulti';
 class ExtensionConfig {
     static instance;
     context = null;

@@ -6,10 +6,10 @@
   "publisher": "freestar",
   "repository": {
     "type": "git",
-    "url": "https://github.com/devhakeem5/antigravity-hub-extension"
+    "url": "https://github.com/beautifulcn/AG-Multi-extension.git"
   },
   "bugs": {
-    "url": "https://github.com/devhakeem5/antigravity-hub-extension/issues"
+    "url": "https://github.com/beautifulcn/AG-Multi-extension/issues"
   },
   "license": "MIT",
   "engines": {

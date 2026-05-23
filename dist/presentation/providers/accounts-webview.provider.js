@@ -698,6 +698,9 @@ class AccountsWebviewProvider {
         const configAutoRefresh = vscode.workspace.getConfiguration('agMulti').get('autoRefreshEnabled', true);
         const configRefreshInterval = vscode.workspace.getConfiguration('agMulti').get('refreshIntervalMinutes', 15);
         const accounts = await this.accountRepo.getAccountSummaries();
+        // ── Resolve Branded Assets ──
+        const brandLogoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'brand-logo.svg'));
+        const onlyLogoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'only_logo.png'));
         // ── Use the cached pinned active account (set by detectAndPinActiveAccount) ──
         // This does NOT re-read from state.vscdb; it uses the result of the last
         // independent verification process, ensuring the pinned account survives
@@ -976,9 +979,9 @@ class AccountsWebviewProvider {
         `;
             }
             return `
-        <div class="account-card ${acc.isActive ? 'active' : ''} ${isExpired ? 'expired' : ''}" data-email="${acc.email}" data-name="${acc.displayName}">
+          <div class="account-card ${acc.isActive ? 'active' : ''} ${isExpired ? 'expired' : ''}" data-email="${acc.email}" data-name="${acc.displayName}">
           <div class="card-header">
-            ${acc.avatarUrl ? `<img class="avatar ${isExpired ? 'avatar-expired' : ''}" src="${acc.avatarUrl}" alt="${acc.displayName}" />` : `<div class="avatar ${isExpired ? 'avatar-expired' : ''}">${acc.displayName.charAt(0).toUpperCase()}</div>`}
+            <img class="avatar ${isExpired ? 'avatar-expired' : ''}" src="${acc.avatarUrl || onlyLogoUri}" alt="${acc.displayName}" />
             <div class="user-info">
               <h4>${acc.displayName}</h4>
               <p>${acc.email}</p>
@@ -995,7 +998,7 @@ class AccountsWebviewProvider {
       `;
         }).join('') : `
       <div class="empty-state">
-        <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style="opacity:0.5;"><path d="M14 3H2v1h12V3zm0 3H2v1h12V6zm-7 3H2v1h5V9zm7 0h-3v1h3V9zM2 12h5v1H2v-1zm12 0h-3v1h3v-1z"/></svg></div>
+        <div class="empty-icon"><img src="${brandLogoUri}" width="64" height="64" style="opacity:0.6;"></div>
         <p>${i18n.t('accounts.noAccountsRegistered')}</p>
         <button class="btn btn-primary main-btn" onclick="sendMessage('addAccount')">${i18n.t('accounts.addNewAccount')}</button>
       </div>
@@ -1006,7 +1009,7 @@ class AccountsWebviewProvider {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Antigravity Accounts</title>
+        <title>AG Multi Accounts</title>
         <style>
           :root {
             /* ── VS Code Theme Integration ── */

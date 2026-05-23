@@ -120,6 +120,7 @@
     "reAuthenticate": "重新登录",
     "expiredBanner": "会话已过期。请重新登录以恢复访问。",
     "noAvailableModels": "没有可用模型",
+    "preferred": "首选",
     "noAccountsRegistered": "尚未注册任何账户。",
     "addNewAccount": "➕ 添加新账户",
     "more": "更多",

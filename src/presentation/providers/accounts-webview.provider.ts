@@ -122,7 +122,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           break;
         case 'refreshAccounts':
           if (message.filteredEmails && message.filteredEmails.length === 0) {
-            // Search mode with no visible results — do nothing
+            // Search mode with no visible results �?do nothing
             break;
           }
           await this.handleProgressiveRefresh(true, message.filteredEmails || undefined);
@@ -139,7 +139,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           break;
         case 'switchModel':
           if (message.email && message.modelKey) {
+            await this.accountRepo.setPreferredModel(message.modelKey);
             this._view?.webview.postMessage({ command: 'modelSwitched', email: message.email, modelKey: message.modelKey });
+            this.refresh();
           }
           break;
         case 'exportAccounts':
@@ -235,12 +237,12 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    *   - When the user clicks the manual refresh button
    * 
    * Flow:
-   *   1. Check if the tool's account list is empty → stop
+   *   1. Check if the tool's account list is empty �?stop
    *   2. Read the logged-in email from Antigravity's state.vscdb
-   *   3. If no email (logged out) → clear pin, stop
+   *   3. If no email (logged out) �?clear pin, stop
    *   4. If email exists, check if it's in the tool's account list
-   *   5. If found → pin it (store in _pinnedActiveEmail)
-   *   6. If not found → clear pin
+   *   5. If found �?pin it (store in _pinnedActiveEmail)
+   *   6. If not found �?clear pin
    */
   private async detectAndPinActiveAccount(): Promise<void> {
     // Step 1: Check if the account list is empty
@@ -259,7 +261,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       return;
     }
 
-    // Step 3: If no account (Antigravity is logged out) → clear pin and stop
+    // Step 3: If no account (Antigravity is logged out) �?clear pin and stop
     if (!activeEmail) {
       this._pinnedActiveEmail = null;
       return;
@@ -270,11 +272,11 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     const matchFound = accounts.some(a => a.email.toLowerCase() === activeEmailLower);
 
     if (matchFound) {
-      // Step 5: Pin this account — it will be moved to the top of the list
+      // Step 5: Pin this account �?it will be moved to the top of the list
       this._pinnedActiveEmail = activeEmailLower;
       Logger.getInstance().info(`Pinned active account: ${activeEmail}`);
     } else {
-      // Step 6: Email not in our list — clear pin
+      // Step 6: Email not in our list �?clear pin
       this._pinnedActiveEmail = null;
       Logger.getInstance().info(`Active Antigravity email "${activeEmail}" does not match any stored account.`);
     }
@@ -290,7 +292,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    */
   private async handleProgressiveRefresh(notify: boolean = true, onlyEmails?: string[]): Promise<void> {
     // Step 0: Detect and pin active account BEFORE starting the balance refresh.
-    // This is an independent verification — it always runs regardless of cooldowns.
+    // This is an independent verification �?it always runs regardless of cooldowns.
     await this.detectAndPinActiveAccount();
     await this.refresh();
 
@@ -341,7 +343,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
   /**
    * Refreshes only the active (pinned) account's balance.
-   * Used when auto-refresh is disabled — provides a lightweight update
+   * Used when auto-refresh is disabled �?provides a lightweight update
    * for just the account currently in use by Antigravity.
    * Only runs if more than 5 minutes have passed since that account's last refresh.
    */
@@ -771,6 +773,14 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     const configRefreshInterval = vscode.workspace.getConfiguration('agMulti').get<number>('refreshIntervalMinutes', 15);
     const accounts = await this.accountRepo.getAccountSummaries();
 
+    // ── Resolve Branded Assets ──
+    const brandLogoUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'brand-logo.svg')
+    );
+    const onlyLogoUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'only_logo.png')
+    );
+
     // ── Use the cached pinned active account (set by detectAndPinActiveAccount) ──
     // This does NOT re-read from state.vscdb; it uses the result of the last
     // independent verification process, ensuring the pinned account survives
@@ -929,13 +939,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       // Move preferred model to top of the list if set, and extract it for the collapse header
       let preferredModelData: { key: string, value: number, resetTime?: string } | null = null;
       if (effectivePreferred) {
-        const prefIdx = processedModels.findIndex(m =>
+        preferredModelData = processedModels.find(m =>
           m.key.toLowerCase() === effectivePreferred.toLowerCase()
-        );
-        if (prefIdx > -1) {
-          const [prefModel] = processedModels.splice(prefIdx, 1);
-          preferredModelData = prefModel;
-        }
+        ) || null;
       }
 
       // Generate Credits HTML (google_one_ai)
@@ -955,7 +961,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
             const displayKey = isImage ? m.key : m.key;
             const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
             const timeStr = formatTime(m.resetTime);
-            
+            const isPreferred = preferredModelData && m.key === preferredModelData.key;
+            const preferredBadge = isPreferred ? `<span class="preferred-badge">${i18n.t('accounts.preferred', { defaultValue: 'Preferred' })}</span>` : '';
+
             // Determine progress bar color class and alert
             let colorClass = 'bg-high';
             let alertIcon = '';
@@ -970,9 +978,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
             }
 
             return `
-            <div class="model-card" data-model-key="${m.key}" onclick="selectModel(this, '${acc.email}', '${m.key}')" style="cursor: pointer;" title="${i18n.t('webview.selectThisModel')}">
+            <div class="model-card ${isPreferred ? 'is-preferred' : ''}" data-model-key="${m.key}" onclick="selectModel(this, '${acc.email}', '${m.key}')" style="cursor: pointer;" title="${i18n.t('webview.selectThisModel')}">
               <div class="model-header">
-                <span class="model-name">${displayKey}${imageBadge}</span>
+                <span class="model-name">${displayKey}${imageBadge}${preferredBadge}</span>
                 <span class="model-reset">${timeStr}</span>
               </div>
               <div class="progress-bar-container">
@@ -989,32 +997,10 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       const wrapperId = `collapse-${acc.email.replace(/[@.]/g, '-')}`;
       
       if (preferredModelData) {
-         const isImage = preferredModelData.key.endsWith('image');
-         const displayKey = isImage ? preferredModelData.key : preferredModelData.key;
-         const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
-         const timeStr = formatTime(preferredModelData.resetTime);
-         
-         let colorClass = 'bg-high';
-         let alertIcon = '';
-         
-         if (preferredModelData.value < 20) {
-             colorClass = 'bg-low';
-             alertIcon = ` <span class="critical-alert" title="${i18n.t('webview.veryLowBalance')}" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm0 3.2L2.6 13h10.8L8 4.2zM7 11h2v1H7v-1zm0-4h2v3H7V7z"/></svg></span>`;
-         } else if (preferredModelData.value < 32) {
-             colorClass = 'bg-low';
-         } else if (preferredModelData.value < 60) {
-             colorClass = 'bg-med';
-         }
-
          collapseHeaderHtml = `
          <div class="collapse-header unified-collapse" onclick="toggleModels(this, '${wrapperId}')" title="${i18n.t('webview.showAvailableModels')}">
-            <span class="collapse-title">${i18n.t('accounts.models')}</span>
+            <span class="collapse-title">${i18n.t('accounts.availableModels', { count: processedModels.length })}</span>
             <div class="collapse-header-right">
-               <div class="pref-badge preferred-model-card" data-model-key="${preferredModelData.key}" onclick="event.stopPropagation(); selectModel(this, '${acc.email}', '${preferredModelData.key}')" title="${i18n.t('webview.activatePreferredModel')}">
-                 <span class="pref-badge-name">${displayKey}${imageBadge}</span>
-                 <div class="pref-badge-bar"><div class="progress-bar ${colorClass}" style="width: ${preferredModelData.value}%"></div></div>
-                 <span class="pref-badge-val ${colorClass}-text">${preferredModelData.value}%${alertIcon}</span>
-               </div>
                <span class="collapse-icon"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.976 10.072l4.357-4.357.62.618L8.285 11l-.309.309L7.667 11 3 6.333l.619-.618 4.357 4.357z"/></svg></span>
             </div>
          </div>
@@ -1074,9 +1060,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       }
 
       return `
-        <div class="account-card ${acc.isActive ? 'active' : ''} ${isExpired ? 'expired' : ''}" data-email="${acc.email}" data-name="${acc.displayName}">
+          <div class="account-card ${acc.isActive ? 'active' : ''} ${isExpired ? 'expired' : ''}" data-email="${acc.email}" data-name="${acc.displayName}">
           <div class="card-header">
-            ${acc.avatarUrl ? `<img class="avatar ${isExpired ? 'avatar-expired' : ''}" src="${acc.avatarUrl}" alt="${acc.displayName}" />` : `<div class="avatar ${isExpired ? 'avatar-expired' : ''}">${acc.displayName.charAt(0).toUpperCase()}</div>`}
+            <img class="avatar ${isExpired ? 'avatar-expired' : ''}" src="${acc.avatarUrl || onlyLogoUri}" alt="${acc.displayName}" />
             <div class="user-info">
               <h4>${acc.displayName}</h4>
               <p>${acc.email}</p>
@@ -1093,7 +1079,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       `;
     }).join('') : `
       <div class="empty-state">
-        <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style="opacity:0.5;"><path d="M14 3H2v1h12V3zm0 3H2v1h12V6zm-7 3H2v1h5V9zm7 0h-3v1h3V9zM2 12h5v1H2v-1zm12 0h-3v1h3v-1z"/></svg></div>
+        <div class="empty-icon"><img src="${brandLogoUri}" width="64" height="64" style="opacity:0.6;"></div>
         <p>${i18n.t('accounts.noAccountsRegistered')}</p>
         <button class="btn btn-primary main-btn" onclick="sendMessage('addAccount')">${i18n.t('accounts.addNewAccount')}</button>
       </div>
@@ -1105,7 +1091,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Antigravity Accounts</title>
+        <title>AG Multi Accounts</title>
         <style>
           :root {
             /* ── VS Code Theme Integration ── */
@@ -1476,6 +1462,22 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
             border: 1px solid var(--focus-border);
             background: var(--hover-bg);
             box-shadow: 0 0 8px var(--shadow-color);
+          }
+
+          .model-card.is-preferred {
+            border-inline-start: 3px solid var(--primary-color);
+          }
+
+          .preferred-badge {
+            font-size: 0.65rem;
+            background: var(--primary-color);
+            color: var(--vscode-button-foreground, white);
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-inline-start: 6px;
+            font-weight: 600;
+            vertical-align: middle;
+            opacity: 0.9;
           }
 
           .model-card:hover {
@@ -2025,7 +2027,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         ${accounts.length > 0 ? `
         <div class="search-container" id="searchContainer">
           <input type="text" id="searchInput" class="search-input" placeholder="${i18n.t('accounts.searchPlaceholder')}" autocomplete="off" />
-          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">✕</button>
+          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">�?/button>
         </div>` : ''}
 
         <div id="accounts-list">
@@ -2074,7 +2076,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
               <select id="languageSelect" style="width:100%; padding:8px; background:var(--vscode-dropdown-background); color:var(--vscode-dropdown-foreground); border:1px solid var(--vscode-dropdown-border); border-radius:4px;">
                 <option value="auto" ${configLanguage === 'auto' ? 'selected' : ''}>${i18n.t('webview.languageAuto')}</option>
                 <option value="en" ${configLanguage === 'en' ? 'selected' : ''}>English</option>
-                <option value="zh-CN" ${configLanguage === 'zh-CN' ? 'selected' : ''}>简体中文</option>
+                <option value="zh-CN" ${configLanguage === 'zh-CN' ? 'selected' : ''}>简体中�?/option>
               </select>
             </div>
 
@@ -2147,8 +2149,14 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           function toggleModels(headerElement, wrapperId) {
             const wrapper = document.getElementById(wrapperId);
             if (wrapper) {
-              wrapper.classList.toggle('expanded');
+              const isExpanded = wrapper.classList.toggle('expanded');
               headerElement.classList.toggle('expanded');
+
+              // Persist expanded state
+              const st = vscode.getState() || { activeModels: {}, expandedStates: {} };
+              if (!st.expandedStates) st.expandedStates = {};
+              st.expandedStates[wrapperId] = isExpanded;
+              vscode.setState(st);
             }
           }
 
@@ -2294,14 +2302,23 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
             sendMessage('cancelRefresh');
           }
 
-          let state = vscode.getState() || { activeModels: {} };
+          let state = vscode.getState() || { activeModels: {}, expandedStates: {} };
           
           function applyActiveModels() {
              document.querySelectorAll('.account-card').forEach(card => {
                 const email = card.dataset?.email || card.querySelector('.user-info p').innerText.trim();
                 const activeModelKey = state.activeModels[email];
                 const container = card.querySelector('.models-container');
-                
+                const wrapperId = "collapse-" + email.replace(/[@.]/g, "-");
+                const wrapper = document.getElementById(wrapperId);
+                const header = card.querySelector('.collapse-header');
+
+                // Restore expanded state
+                if (wrapper && header && state.expandedStates && state.expandedStates[wrapperId]) {
+                   wrapper.classList.add('expanded');
+                   header.classList.add('expanded');
+                }
+
                 if (activeModelKey && container) {
                    if (!container.originalOrder) {
                       container.originalOrder = Array.from(container.children);

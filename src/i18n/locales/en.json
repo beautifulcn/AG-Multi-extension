@@ -120,6 +120,7 @@
     "reAuthenticate": "Re-sign in",
     "expiredBanner": "Session expired. Please sign in again to restore access.",
     "noAvailableModels": "No models available",
+    "preferred": "Preferred",
     "noAccountsRegistered": "No accounts registered yet.",
     "addNewAccount": "➕ Add New Account",
     "more": "More",
