@@ -1,4 +1,4 @@
-"use strict";var Qe=Object.create;var oe=Object.defineProperty;var Ze=Object.getOwnPropertyDescriptor;var et=Object.getOwnPropertyNames;var tt=Object.getPrototypeOf,nt=Object.prototype.hasOwnProperty;var Se=(d,t)=>()=>(d&&(t=d(d=0)),t);var Ie=(d,t)=>()=>(t||d((t={exports:{}}).exports,t),t.exports),we=(d,t)=>{for(var e in t)oe(d,e,{get:t[e],enumerable:!0})},ke=(d,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of et(t))!nt.call(d,o)&&o!==e&&oe(d,o,{get:()=>t[o],enumerable:!(n=Ze(t,o))||n.enumerable});return d};var S=(d,t,e)=>(e=d!=null?Qe(tt(d)):{},ke(t||!d||!d.__esModule?oe(e,"default",{value:d,enumerable:!0}):e,d)),Te=d=>ke(oe({},"__esModule",{value:!0}),d);var Pe=Ie((xt,rt)=>{rt.exports={common:{appName:"AG Multi",loading:"Loading...",error:"Error",success:"Success",confirm:"Confirm",cancel:"Cancel",save:"Save",delete:"Delete",edit:"Edit",refresh:"Refresh",close:"Close",yes:"Yes",no:"No",ok:"OK",back:"Back",next:"Next",settings:"Settings",search:"Search...",noResults:"No results found",retry:"Retry"},commands:{openPanel:{placeholder:"Account Manager panel will be implemented soon."},addAccount:{placeholder:"Add Account flow will be implemented soon."},switchAccount:{placeholder:"Switch Account flow will be implemented soon."},refreshBalances:{placeholder:"Balance refresh will be implemented soon."},setLanguage:{placeholder:"Select display language"}},accounts:{title:"Accounts",addButton:"Add Account",removeButton:"Remove Account",switchButton:"Switch",refreshButton:"Refresh",settingsButton:"Settings",noAccounts:"No accounts added yet",addFirstAccount:"Add your first account to get started",active:"Active",inactive:"Inactive",expired:"Expired",blocked:"Temporarily Blocked",alias:{title:"Account Alias",placeholder:"Enter a nickname for this account",save:"Save Alias"},confirmDelete:"Are you sure you want to remove this account?",deleteWarning:"This will permanently remove the account and its stored tokens.",balance:"{{amount}} credits",balanceOf:"{{amount}} / {{total}} credits",plan:{free:"Free",premium:"AI Premium",ultra:"AI Ultra",unknown:"Unknown Plan"},status:{active:"Active",lowBalance:"Low Balance",depleted:"Credits Depleted",expired:"Token Expired",error:"Connection Error"},sort:{byBalance:"Sort by Balance",byDate:"Sort by Date Added",byName:"Sort Alphabetically"},noExportAccounts:"No accounts to export.",preparingExport:"Preparing export data...",noValidExportData:"No valid data found to export.",saveBackup:"Save Backup",exportSuccess:"\u2705 Successfully exported {{count}} accounts (encrypted).",exportFailed:"\u274C Export failed: {{error}}",exportPasswordPrompt:"Set a password to protect this backup (min 6 characters)",exportPasswordPlaceholder:"Enter backup password",exportPasswordConfirm:"Confirm the backup password",passwordTooShort:"Password must be at least 6 characters",passwordMismatch:"\u274C Passwords do not match. Export cancelled.",importPasswordPrompt:"Enter the password used to encrypt this backup",importPasswordPlaceholder:"Enter backup password",wrongPassword:"\u274C Wrong password or corrupted file. Please try again.",legacyFormatWarning:"\u26A0\uFE0F This backup uses an older unencrypted format. Consider re-exporting with the new encrypted format for better security.",selectBackup:"Select Backup File",verifyingFile:"Verifying file...",invalidFile:"\u274C The selected file is invalid or corrupted.",noBackupData:"\u274C The file does not contain valid backup data.",incompleteAccount:"\u274C Account data for {{email}} is incomplete.",importingAccounts:"Importing accounts...",importSuccess:"\u2705 Successfully imported {{count}} accounts.",importSkipped:`
+var Qe=Object.create;var oe=Object.defineProperty;var Ze=Object.getOwnPropertyDescriptor;var et=Object.getOwnPropertyNames;var tt=Object.getPrototypeOf,nt=Object.prototype.hasOwnProperty;var Se=(d,t)=>()=>(d&&(t=d(d=0)),t);var Ie=(d,t)=>()=>(t||d((t={exports:{}}).exports,t),t.exports),we=(d,t)=>{for(var e in t)oe(d,e,{get:t[e],enumerable:!0})},ke=(d,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of et(t))!nt.call(d,o)&&o!==e&&oe(d,o,{get:()=>t[o],enumerable:!(n=Ze(t,o))||n.enumerable});return d};var S=(d,t,e)=>(e=d!=null?Qe(tt(d)):{},ke(t||!d||!d.__esModule?oe(e,"default",{value:d,enumerable:!0}):e,d)),Te=d=>ke(oe({},"__esModule",{value:!0}),d);var Pe=Ie((xt,rt)=>{rt.exports={common:{appName:"AG Multi",loading:"Loading...",error:"Error",success:"Success",confirm:"Confirm",cancel:"Cancel",save:"Save",delete:"Delete",edit:"Edit",refresh:"Refresh",close:"Close",yes:"Yes",no:"No",ok:"OK",back:"Back",next:"Next",settings:"Settings",search:"Search...",noResults:"No results found",retry:"Retry"},commands:{openPanel:{placeholder:"Account Manager panel will be implemented soon."},addAccount:{placeholder:"Add Account flow will be implemented soon."},switchAccount:{placeholder:"Switch Account flow will be implemented soon."},refreshBalances:{placeholder:"Balance refresh will be implemented soon."},setLanguage:{placeholder:"Select display language"}},accounts:{title:"Accounts",addButton:"Add Account",removeButton:"Remove Account",switchButton:"Switch",refreshButton:"Refresh",settingsButton:"Settings",noAccounts:"No accounts added yet",addFirstAccount:"Add your first account to get started",active:"Active",inactive:"Inactive",expired:"Expired",blocked:"Temporarily Blocked",alias:{title:"Account Alias",placeholder:"Enter a nickname for this account",save:"Save Alias"},confirmDelete:"Are you sure you want to remove this account?",deleteWarning:"This will permanently remove the account and its stored tokens.",balance:"{{amount}} credits",balanceOf:"{{amount}} / {{total}} credits",plan:{free:"Free",premium:"AI Premium",ultra:"AI Ultra",unknown:"Unknown Plan"},status:{active:"Active",lowBalance:"Low Balance",depleted:"Credits Depleted",expired:"Token Expired",error:"Connection Error"},sort:{byBalance:"Sort by Balance",byDate:"Sort by Date Added",byName:"Sort Alphabetically"},noExportAccounts:"No accounts to export.",preparingExport:"Preparing export data...",noValidExportData:"No valid data found to export.",saveBackup:"Save Backup",exportSuccess:"\u2705 Successfully exported {{count}} accounts (encrypted).",exportFailed:"\u274C Export failed: {{error}}",exportPasswordPrompt:"Set a password to protect this backup (min 6 characters)",exportPasswordPlaceholder:"Enter backup password",exportPasswordConfirm:"Confirm the backup password",passwordTooShort:"Password must be at least 6 characters",passwordMismatch:"\u274C Passwords do not match. Export cancelled.",importPasswordPrompt:"Enter the password used to encrypt this backup",importPasswordPlaceholder:"Enter backup password",wrongPassword:"\u274C Wrong password or corrupted file. Please try again.",legacyFormatWarning:"\u26A0\uFE0F This backup uses an older unencrypted format. Consider re-exporting with the new encrypted format for better security.",selectBackup:"Select Backup File",verifyingFile:"Verifying file...",invalidFile:"\u274C The selected file is invalid or corrupted.",noBackupData:"\u274C The file does not contain valid backup data.",incompleteAccount:"\u274C Account data for {{email}} is incomplete.",importingAccounts:"Importing accounts...",importSuccess:"\u2705 Successfully imported {{count}} accounts.",importSkipped:`
 \u23ED\uFE0F Skipped {{count}} accounts (already exist).`,importFailed:"\u274C Import failed: {{error}}",confirmSwitch:`Are you sure you want to activate the account:
 {{email}}?`,refreshingBalances:"Refreshing balances...",refreshingAccount:"Refreshing",refreshSuccess:"\u2705 All balances refreshed successfully.",cancelRefresh:"Cancel",refreshCancelled:"Refresh cancelled.",cancellingRefresh:"Cancelling...",confirmCancelTitle:"Cancel Refresh?",confirmCancelMessage:"Are you sure you want to stop updating balances?",confirmCancelYes:"Yes, Stop",confirmCancelNo:"Continue",models:"Models",availableModels:"Available Models ({{count}})",activate:"Activate",remove:"Remove",reAuthenticate:"Re-sign in",expiredBanner:"Session expired. Please sign in again to restore access.",noAvailableModels:"No models available",noAccountsRegistered:"No accounts registered yet.",addNewAccount:"\u2795 Add New Account",more:"More",exportAccounts:"Export Accounts",importAccounts:"Import Accounts",settings:"Settings",searchPlaceholder:"Search by name or email...",noSearchResults:"No accounts match your search."},statusBar:{noAccount:"No account",credits:"{{amount}} credits",tooltip:"Click to switch account"},notifications:{lowBalance:"\u26A0\uFE0F Low balance on {{email}}: {{amount}} credits remaining",depleted:"\u{1F534} Credits depleted on {{email}}! Switching to next account...",switched:"\u2705 Switched to {{email}} ({{amount}} credits)",tokenExpired:"\u{1F511} Token expired for {{email}}. Please re-authenticate.",connectionError:"\u274C Failed to connect to {{email}}",refreshComplete:"\u2705 All balances refreshed"},auth:{signingIn:"Signing in with Google...",waitingForBrowser:"Waiting for browser authentication...",authSuccess:"Successfully authenticated!",authFailed:"Authentication failed. Please try again.",browserOpened:"A browser window has been opened for sign-in.",reAuthenticating:"Re-authenticating {{email}}..."},settings:{title:"Settings",refreshInterval:{label:"Refresh Interval",description:"How often to refresh balance data (in minutes)"},autoRefresh:{label:"Auto-Refresh",description:"Automatically refresh balances when opening the panel"},lowCreditThreshold:{label:"Low Credit Threshold",description:"Warn when credits drop below this amount"},language:{label:"Language",description:"Display language for the extension"},export:"Export Settings",import:"Import Settings"},webview:{unspecified:"Unspecified",availableNow:"Available Now",renewsInDaysMins:"Renews in {{days}}d {{mins}}m",renewsInDaysHoursMins:"Renews in {{days}}d {{hours}}h {{mins}}m",renewsInHoursMins:"Renews in {{hours}}h {{mins}}m",selectThisModel:"Select this model",veryLowBalance:"Very low balance",showAvailableModels:"Show available models",activatePreferredModel:"Activate this preferred model",preferredModelSort:"Preferred Model for Sorting",noSelectionDefault:"None (Default Sort)",sortExplanation:"Accounts will be sorted by the balance of this model first.",loginRequired:"Sign in to an account to enable this option",activating:"Activating...",language:"Language",languageAuto:"Auto (System Default)",autoRefreshLabel:"Auto-Refresh Balances",autoRefreshDescription:"When enabled, balances are refreshed automatically when you open the panel.",refreshIntervalLabel:"Refresh Interval",refreshIntervalDescription:"Balances will refresh if more than this interval has passed since the last update.",intervalImmediate:"Immediately",interval5Min:"5 Minutes",interval15Min:"15 Minutes",interval30Min:"30 Minutes",interval1Hour:"1 Hour",interval1Day:"1 Day",immediateConfirmTitle:"\u26A0\uFE0F Warning",immediateConfirmMessage:"The 'Immediately' option is not recommended if you have more than 5 accounts, as it may cause account bans due to excessive requests. Are you sure you want to enable this option?",immediateConfirmYes:"Yes, Enable",immediateConfirmCancel:"Cancel",notAntigravityTitle:"Antigravity Required",notAntigravityMessage:"This extension is designed to work exclusively with the Antigravity code editor. It cannot function with other editors.",downloadAntigravity:"Download Antigravity"},service:{generatingDeviceProfile:"Generating device profile...",accountAddedErrorBalance:"Account {{email}} added, but fetching balance failed. Will retry later.",accountAddedSuccess:"Account {{email}} added successfully. Balances: [{{balances}}]",accountAddError:"Error adding account: {{error}}",missingLoginData:"Login data for {{email}} is missing. Please remove and add it again.",sessionExpiredFailed:"Session for {{email}} expired and failed to renew. Please re-authenticate.",refreshInProgress:"\u23F3 Balance refresh is already in progress...",refreshCooldown:"\u23F3 Please wait {{seconds}} seconds before refreshing again.",accountRemoved:"Account {{email}} and all its data removed successfully.",switchFailed:"Failed to switch to account {{email}}. Please check errors and try again.",reAuthSuccess:"\u2705 Session restored successfully for {{email}}.",reAuthFailed:"\u274C Re-authentication failed for {{email}}: {{error}}",reAuthEmailMismatch:"The signed-in account ({{actual}}) does not match the expected account ({{expected}}). Please sign in with the correct Google account."},stateDb:{outdatedAntigravity:`Installed Antigravity version is older than {{minVersion}} and not supported.
 Please update Antigravity to version {{minVersion}} or newer to use account switching.`,dbNotFound:`Antigravity database not found.
@@ -38,20 +38,20 @@ Try closing all other Antigravity windows and try again.`,reloadPrompt:"This win
             max-width: 450px;
             width: 100%;
           }
-          h1 { 
-            color: ${o}; 
-            margin-bottom: 15px; 
+          h1 {
+            color: ${o};
+            margin-bottom: 15px;
             font-size: 1.8rem;
           }
-          p { 
-            color: #d8b4fe; 
-            font-size: 1.1rem; 
-            line-height: 1.6; 
+          p {
+            color: #d8b4fe;
+            font-size: 1.1rem;
+            line-height: 1.6;
             margin-bottom: 30px;
           }
-          .icon { 
-            font-size: 4.5rem; 
-            margin-bottom: 20px; 
+          .icon {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
             display: inline-block;
             animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
           }
@@ -523,13 +523,13 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             border-bottom: 1px solid var(--border-color);
           }
 
-          .header-actions h2 { 
-            margin: 0; 
-            font-size: 1.1rem; 
-            color: var(--text-primary); 
+          .header-actions h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
             font-weight: 600;
           }
-          
+
           .btn-icon {
             background: var(--surface-light);
             border: 1px solid var(--glass-border);
@@ -597,20 +597,20 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           }
 
           .user-info { flex: 1; overflow: hidden; min-width: 0; }
-          .user-info h4 { 
-            margin: 0 0 2px 0; 
-            font-size: 0.95rem; 
-            white-space: nowrap; 
-            overflow: hidden; 
+          .user-info h4 {
+            margin: 0 0 2px 0;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
             text-overflow: ellipsis;
             color: var(--text-primary);
           }
-          .user-info p { 
-            margin: 0; 
-            font-size: 0.75rem; 
-            color: var(--text-secondary); 
-            white-space: nowrap; 
-            overflow: hidden; 
+          .user-info p {
+            margin: 0;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
             text-overflow: ellipsis;
           }
 
@@ -649,17 +649,17 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             border: 1px solid var(--glass-border);
           }
 
-          .balance-name { 
-            font-size: 0.65rem; 
-            color: var(--text-secondary); 
-            margin-bottom: 4px; 
-            text-transform: uppercase; 
+          .balance-name {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            text-transform: uppercase;
             letter-spacing: 0.5px;
           }
-          .balance-value { 
-            font-size: 1.05rem; 
-            font-weight: bold; 
-            color: var(--primary-light); 
+          .balance-value {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: var(--primary-light);
           }
 
           .card-actions {
@@ -713,11 +713,11 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             min-width: 0;
             gap: 6px;
           }
-          
+
           .normal-collapse {
             padding: 12px 16px;
           }
-          
+
           .normal-collapse:hover {
             background: var(--hover-bg);
           }
@@ -733,11 +733,11 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           .unified-collapse {
             padding: 8px 12px;
           }
-          
+
           .unified-collapse:hover {
             background: var(--hover-bg);
           }
-          
+
           .collapse-header-right {
             display: flex;
             align-items: center;
@@ -806,7 +806,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             color: var(--text-secondary);
             transition: transform 0.3s ease;
           }
-          
+
           .collapse-header.expanded .collapse-icon {
             transform: rotate(180deg);
           }
@@ -898,7 +898,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           .bg-high { background: var(--success-color); }
           .bg-med { background: var(--warning-color); }
           .bg-low { background: var(--danger-color); }
-          
+
           .bg-high-text { color: var(--success-color); }
           .bg-med-text { color: var(--warning-color); }
           .bg-low-text { color: var(--danger-color); }
@@ -931,8 +931,8 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             background: var(--primary-color);
             border: 1px solid var(--primary-dark);
           }
-          .btn-primary:hover { 
-            background: var(--primary-dark); 
+          .btn-primary:hover {
+            background: var(--primary-dark);
             box-shadow: 0 2px 6px var(--shadow-color);
           }
 
