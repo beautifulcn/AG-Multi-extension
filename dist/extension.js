@@ -1406,7 +1406,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
         ${i.length>0?`
         <div class="search-container" id="searchContainer">
           <input type="text" id="searchInput" class="search-input" placeholder="${e.t("accounts.searchPlaceholder")}" autocomplete="off" />
-          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">\uFFFD?/button>
+          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">\xD7</button>
         </div>`:""}
 
         <div id="accounts-list">
@@ -1455,7 +1455,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
               <select id="languageSelect" style="width:100%; padding:8px; background:var(--vscode-dropdown-background); color:var(--vscode-dropdown-foreground); border:1px solid var(--vscode-dropdown-border); border-radius:4px;">
                 <option value="auto" ${o==="auto"?"selected":""}>${e.t("webview.languageAuto")}</option>
                 <option value="en" ${o==="en"?"selected":""}>English</option>
-                <option value="zh-CN" ${o==="zh-CN"?"selected":""}>\u7B80\u4F53\u4E2D\uFFFD?/option>
+                <option value="zh-CN" ${o==="zh-CN"?"selected":""}>\u7B80\u4F53\u4E2D\u6587</option>
               </select>
             </div>
 

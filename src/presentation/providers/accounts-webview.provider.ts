@@ -122,7 +122,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           break;
         case 'refreshAccounts':
           if (message.filteredEmails && message.filteredEmails.length === 0) {
-            // Search mode with no visible results �?do nothing
+            // Search mode with no visible results — do nothing
             break;
           }
           await this.handleProgressiveRefresh(true, message.filteredEmails || undefined);
@@ -237,12 +237,12 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    *   - When the user clicks the manual refresh button
    * 
    * Flow:
-   *   1. Check if the tool's account list is empty �?stop
+   *   1. Check if the tool's account list is empty — stop
    *   2. Read the logged-in email from Antigravity's state.vscdb
-   *   3. If no email (logged out) �?clear pin, stop
+   *   3. If no email (logged out) — clear pin, stop
    *   4. If email exists, check if it's in the tool's account list
-   *   5. If found �?pin it (store in _pinnedActiveEmail)
-   *   6. If not found �?clear pin
+   *   5. If found — pin it (store in _pinnedActiveEmail)
+   *   6. If not found — clear pin
    */
   private async detectAndPinActiveAccount(): Promise<void> {
     // Step 1: Check if the account list is empty
@@ -261,7 +261,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       return;
     }
 
-    // Step 3: If no account (Antigravity is logged out) �?clear pin and stop
+    // Step 3: If no account (Antigravity is logged out) — clear pin and stop
     if (!activeEmail) {
       this._pinnedActiveEmail = null;
       return;
@@ -272,11 +272,11 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     const matchFound = accounts.some(a => a.email.toLowerCase() === activeEmailLower);
 
     if (matchFound) {
-      // Step 5: Pin this account �?it will be moved to the top of the list
+      // Step 5: Pin this account — it will be moved to the top of the list
       this._pinnedActiveEmail = activeEmailLower;
       Logger.getInstance().info(`Pinned active account: ${activeEmail}`);
     } else {
-      // Step 6: Email not in our list �?clear pin
+      // Step 6: Email not in our list — clear pin
       this._pinnedActiveEmail = null;
       Logger.getInstance().info(`Active Antigravity email "${activeEmail}" does not match any stored account.`);
     }
@@ -292,7 +292,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    */
   private async handleProgressiveRefresh(notify: boolean = true, onlyEmails?: string[]): Promise<void> {
     // Step 0: Detect and pin active account BEFORE starting the balance refresh.
-    // This is an independent verification �?it always runs regardless of cooldowns.
+    // This is an independent verification — it always runs regardless of cooldowns.
     await this.detectAndPinActiveAccount();
     await this.refresh();
 
@@ -343,7 +343,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
   /**
    * Refreshes only the active (pinned) account's balance.
-   * Used when auto-refresh is disabled �?provides a lightweight update
+   * Used when auto-refresh is disabled — provides a lightweight update
    * for just the account currently in use by Antigravity.
    * Only runs if more than 5 minutes have passed since that account's last refresh.
    */
@@ -2027,7 +2027,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         ${accounts.length > 0 ? `
         <div class="search-container" id="searchContainer">
           <input type="text" id="searchInput" class="search-input" placeholder="${i18n.t('accounts.searchPlaceholder')}" autocomplete="off" />
-          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">�?/button>
+          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">×</button>
         </div>` : ''}
 
         <div id="accounts-list">
@@ -2076,7 +2076,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
               <select id="languageSelect" style="width:100%; padding:8px; background:var(--vscode-dropdown-background); color:var(--vscode-dropdown-foreground); border:1px solid var(--vscode-dropdown-border); border-radius:4px;">
                 <option value="auto" ${configLanguage === 'auto' ? 'selected' : ''}>${i18n.t('webview.languageAuto')}</option>
                 <option value="en" ${configLanguage === 'en' ? 'selected' : ''}>English</option>
-                <option value="zh-CN" ${configLanguage === 'zh-CN' ? 'selected' : ''}>简体中�?/option>
+                <option value="zh-CN" ${configLanguage === 'zh-CN' ? 'selected' : ''}>简体中文</option>
               </select>
             </div>
 
