@@ -1,4 +1,4 @@
-"use strict";var Qe=Object.create;var oe=Object.defineProperty;var Ze=Object.getOwnPropertyDescriptor;var et=Object.getOwnPropertyNames;var tt=Object.getPrototypeOf,nt=Object.prototype.hasOwnProperty;var Se=(d,t)=>()=>(d&&(t=d(d=0)),t);var Ie=(d,t)=>()=>(t||d((t={exports:{}}).exports,t),t.exports),we=(d,t)=>{for(var e in t)oe(d,e,{get:t[e],enumerable:!0})},ke=(d,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of et(t))!nt.call(d,o)&&o!==e&&oe(d,o,{get:()=>t[o],enumerable:!(n=Ze(t,o))||n.enumerable});return d};var S=(d,t,e)=>(e=d!=null?Qe(tt(d)):{},ke(t||!d||!d.__esModule?oe(e,"default",{value:d,enumerable:!0}):e,d)),Te=d=>ke(oe({},"__esModule",{value:!0}),d);var Pe=Ie((xt,rt)=>{rt.exports={common:{appName:"AG Multi",loading:"Loading...",error:"Error",success:"Success",confirm:"Confirm",cancel:"Cancel",save:"Save",delete:"Delete",edit:"Edit",refresh:"Refresh",close:"Close",yes:"Yes",no:"No",ok:"OK",back:"Back",next:"Next",settings:"Settings",search:"Search...",noResults:"No results found",retry:"Retry"},commands:{openPanel:{placeholder:"Account Manager panel will be implemented soon."},addAccount:{placeholder:"Add Account flow will be implemented soon."},switchAccount:{placeholder:"Switch Account flow will be implemented soon."},refreshBalances:{placeholder:"Balance refresh will be implemented soon."},setLanguage:{placeholder:"Select display language"}},accounts:{title:"Accounts",addButton:"Add Account",removeButton:"Remove Account",switchButton:"Switch",refreshButton:"Refresh",settingsButton:"Settings",noAccounts:"No accounts added yet",addFirstAccount:"Add your first account to get started",active:"Active",inactive:"Inactive",expired:"Expired",blocked:"Temporarily Blocked",alias:{title:"Account Alias",placeholder:"Enter a nickname for this account",save:"Save Alias"},confirmDelete:"Are you sure you want to remove this account?",deleteWarning:"This will permanently remove the account and its stored tokens.",balance:"{{amount}} credits",balanceOf:"{{amount}} / {{total}} credits",plan:{free:"Free",premium:"AI Premium",ultra:"AI Ultra",unknown:"Unknown Plan"},status:{active:"Active",lowBalance:"Low Balance",depleted:"Credits Depleted",expired:"Token Expired",error:"Connection Error"},sort:{byBalance:"Sort by Balance",byDate:"Sort by Date Added",byName:"Sort Alphabetically"},noExportAccounts:"No accounts to export.",preparingExport:"Preparing export data...",noValidExportData:"No valid data found to export.",saveBackup:"Save Backup",exportSuccess:"\u2705 Successfully exported {{count}} accounts (encrypted).",exportFailed:"\u274C Export failed: {{error}}",exportPasswordPrompt:"Set a password to protect this backup (min 6 characters)",exportPasswordPlaceholder:"Enter backup password",exportPasswordConfirm:"Confirm the backup password",passwordTooShort:"Password must be at least 6 characters",passwordMismatch:"\u274C Passwords do not match. Export cancelled.",importPasswordPrompt:"Enter the password used to encrypt this backup",importPasswordPlaceholder:"Enter backup password",wrongPassword:"\u274C Wrong password or corrupted file. Please try again.",legacyFormatWarning:"\u26A0\uFE0F This backup uses an older unencrypted format. Consider re-exporting with the new encrypted format for better security.",selectBackup:"Select Backup File",verifyingFile:"Verifying file...",invalidFile:"\u274C The selected file is invalid or corrupted.",noBackupData:"\u274C The file does not contain valid backup data.",incompleteAccount:"\u274C Account data for {{email}} is incomplete.",importingAccounts:"Importing accounts...",importSuccess:"\u2705 Successfully imported {{count}} accounts.",importSkipped:`
+var Qe=Object.create;var oe=Object.defineProperty;var Ze=Object.getOwnPropertyDescriptor;var et=Object.getOwnPropertyNames;var tt=Object.getPrototypeOf,nt=Object.prototype.hasOwnProperty;var Se=(d,t)=>()=>(d&&(t=d(d=0)),t);var Ie=(d,t)=>()=>(t||d((t={exports:{}}).exports,t),t.exports),we=(d,t)=>{for(var e in t)oe(d,e,{get:t[e],enumerable:!0})},ke=(d,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let o of et(t))!nt.call(d,o)&&o!==e&&oe(d,o,{get:()=>t[o],enumerable:!(n=Ze(t,o))||n.enumerable});return d};var S=(d,t,e)=>(e=d!=null?Qe(tt(d)):{},ke(t||!d||!d.__esModule?oe(e,"default",{value:d,enumerable:!0}):e,d)),Te=d=>ke(oe({},"__esModule",{value:!0}),d);var Pe=Ie((xt,rt)=>{rt.exports={common:{appName:"AG Multi",loading:"Loading...",error:"Error",success:"Success",confirm:"Confirm",cancel:"Cancel",save:"Save",delete:"Delete",edit:"Edit",refresh:"Refresh",close:"Close",yes:"Yes",no:"No",ok:"OK",back:"Back",next:"Next",settings:"Settings",search:"Search...",noResults:"No results found",retry:"Retry"},commands:{openPanel:{placeholder:"Account Manager panel will be implemented soon."},addAccount:{placeholder:"Add Account flow will be implemented soon."},switchAccount:{placeholder:"Switch Account flow will be implemented soon."},refreshBalances:{placeholder:"Balance refresh will be implemented soon."},setLanguage:{placeholder:"Select display language"}},accounts:{title:"Accounts",addButton:"Add Account",removeButton:"Remove Account",switchButton:"Switch",refreshButton:"Refresh",settingsButton:"Settings",noAccounts:"No accounts added yet",addFirstAccount:"Add your first account to get started",active:"Active",inactive:"Inactive",expired:"Expired",blocked:"Temporarily Blocked",alias:{title:"Account Alias",placeholder:"Enter a nickname for this account",save:"Save Alias"},confirmDelete:"Are you sure you want to remove this account?",deleteWarning:"This will permanently remove the account and its stored tokens.",balance:"{{amount}} credits",balanceOf:"{{amount}} / {{total}} credits",plan:{free:"Free",premium:"AI Premium",ultra:"AI Ultra",unknown:"Unknown Plan"},status:{active:"Active",lowBalance:"Low Balance",depleted:"Credits Depleted",expired:"Token Expired",error:"Connection Error"},sort:{byBalance:"Sort by Balance",byDate:"Sort by Date Added",byName:"Sort Alphabetically"},noExportAccounts:"No accounts to export.",preparingExport:"Preparing export data...",noValidExportData:"No valid data found to export.",saveBackup:"Save Backup",exportSuccess:"\u2705 Successfully exported {{count}} accounts (encrypted).",exportFailed:"\u274C Export failed: {{error}}",exportPasswordPrompt:"Set a password to protect this backup (min 6 characters)",exportPasswordPlaceholder:"Enter backup password",exportPasswordConfirm:"Confirm the backup password",passwordTooShort:"Password must be at least 6 characters",passwordMismatch:"\u274C Passwords do not match. Export cancelled.",importPasswordPrompt:"Enter the password used to encrypt this backup",importPasswordPlaceholder:"Enter backup password",wrongPassword:"\u274C Wrong password or corrupted file. Please try again.",legacyFormatWarning:"\u26A0\uFE0F This backup uses an older unencrypted format. Consider re-exporting with the new encrypted format for better security.",selectBackup:"Select Backup File",verifyingFile:"Verifying file...",invalidFile:"\u274C The selected file is invalid or corrupted.",noBackupData:"\u274C The file does not contain valid backup data.",incompleteAccount:"\u274C Account data for {{email}} is incomplete.",importingAccounts:"Importing accounts...",importSuccess:"\u2705 Successfully imported {{count}} accounts.",importSkipped:`
 \u23ED\uFE0F Skipped {{count}} accounts (already exist).`,importFailed:"\u274C Import failed: {{error}}",confirmSwitch:`Are you sure you want to activate the account:
 {{email}}?`,refreshingBalances:"Refreshing balances...",refreshingAccount:"Refreshing",refreshSuccess:"\u2705 All balances refreshed successfully.",cancelRefresh:"Cancel",refreshCancelled:"Refresh cancelled.",cancellingRefresh:"Cancelling...",confirmCancelTitle:"Cancel Refresh?",confirmCancelMessage:"Are you sure you want to stop updating balances?",confirmCancelYes:"Yes, Stop",confirmCancelNo:"Continue",models:"Models",availableModels:"Available Models ({{count}})",activate:"Activate",remove:"Remove",reAuthenticate:"Re-sign in",expiredBanner:"Session expired. Please sign in again to restore access.",noAvailableModels:"No models available",noAccountsRegistered:"No accounts registered yet.",addNewAccount:"\u2795 Add New Account",more:"More",exportAccounts:"Export Accounts",importAccounts:"Import Accounts",settings:"Settings",searchPlaceholder:"Search by name or email...",noSearchResults:"No accounts match your search."},statusBar:{noAccount:"No account",credits:"{{amount}} credits",tooltip:"Click to switch account"},notifications:{lowBalance:"\u26A0\uFE0F Low balance on {{email}}: {{amount}} credits remaining",depleted:"\u{1F534} Credits depleted on {{email}}! Switching to next account...",switched:"\u2705 Switched to {{email}} ({{amount}} credits)",tokenExpired:"\u{1F511} Token expired for {{email}}. Please re-authenticate.",connectionError:"\u274C Failed to connect to {{email}}",refreshComplete:"\u2705 All balances refreshed"},auth:{signingIn:"Signing in with Google...",waitingForBrowser:"Waiting for browser authentication...",authSuccess:"Successfully authenticated!",authFailed:"Authentication failed. Please try again.",browserOpened:"A browser window has been opened for sign-in.",reAuthenticating:"Re-authenticating {{email}}..."},settings:{title:"Settings",refreshInterval:{label:"Refresh Interval",description:"How often to refresh balance data (in minutes)"},autoRefresh:{label:"Auto-Refresh",description:"Automatically refresh balances when opening the panel"},lowCreditThreshold:{label:"Low Credit Threshold",description:"Warn when credits drop below this amount"},language:{label:"Language",description:"Display language for the extension"},export:"Export Settings",import:"Import Settings"},webview:{unspecified:"Unspecified",availableNow:"Available Now",renewsInDaysMins:"Renews in {{days}}d {{mins}}m",renewsInDaysHoursMins:"Renews in {{days}}d {{hours}}h {{mins}}m",renewsInHoursMins:"Renews in {{hours}}h {{mins}}m",selectThisModel:"Select this model",veryLowBalance:"Very low balance",showAvailableModels:"Show available models",activatePreferredModel:"Activate this preferred model",preferredModelSort:"Preferred Model for Sorting",noSelectionDefault:"None (Default Sort)",sortExplanation:"Accounts will be sorted by the balance of this model first.",loginRequired:"Sign in to an account to enable this option",activating:"Activating...",language:"Language",languageAuto:"Auto (System Default)",autoRefreshLabel:"Auto-Refresh Balances",autoRefreshDescription:"When enabled, balances are refreshed automatically when you open the panel.",refreshIntervalLabel:"Refresh Interval",refreshIntervalDescription:"Balances will refresh if more than this interval has passed since the last update.",intervalImmediate:"Immediately",interval5Min:"5 Minutes",interval15Min:"15 Minutes",interval30Min:"30 Minutes",interval1Hour:"1 Hour",interval1Day:"1 Day",immediateConfirmTitle:"\u26A0\uFE0F Warning",immediateConfirmMessage:"The 'Immediately' option is not recommended if you have more than 5 accounts, as it may cause account bans due to excessive requests. Are you sure you want to enable this option?",immediateConfirmYes:"Yes, Enable",immediateConfirmCancel:"Cancel",notAntigravityTitle:"Antigravity Required",notAntigravityMessage:"This extension is designed to work exclusively with the Antigravity code editor. It cannot function with other editors.",downloadAntigravity:"Download Antigravity"},service:{generatingDeviceProfile:"Generating device profile...",accountAddedErrorBalance:"Account {{email}} added, but fetching balance failed. Will retry later.",accountAddedSuccess:"Account {{email}} added successfully. Balances: [{{balances}}]",accountAddError:"Error adding account: {{error}}",missingLoginData:"Login data for {{email}} is missing. Please remove and add it again.",sessionExpiredFailed:"Session for {{email}} expired and failed to renew. Please re-authenticate.",refreshInProgress:"\u23F3 Balance refresh is already in progress...",refreshCooldown:"\u23F3 Please wait {{seconds}} seconds before refreshing again.",accountRemoved:"Account {{email}} and all its data removed successfully.",switchFailed:"Failed to switch to account {{email}}. Please check errors and try again.",reAuthSuccess:"\u2705 Session restored successfully for {{email}}.",reAuthFailed:"\u274C Re-authentication failed for {{email}}: {{error}}",reAuthEmailMismatch:"The signed-in account ({{actual}}) does not match the expected account ({{expected}}). Please sign in with the correct Google account."},stateDb:{outdatedAntigravity:`Installed Antigravity version is older than {{minVersion}} and not supported.
 Please update Antigravity to version {{minVersion}} or newer to use account switching.`,dbNotFound:`Antigravity database not found.
@@ -429,7 +429,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
         </div>
       `:"",Je=V?Ye:`
           ${Y}
-
+          
           <div class="models-section">
             ${X}
             <div class="collapsible-wrapper" id="${me}">
@@ -456,7 +456,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             </div>
             ${Ge}
           </div>
-
+          
           ${Je}
 
           <div class="card-actions">
@@ -482,21 +482,21 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             --background-dark: transparent;
             --surface-color: var(--vscode-editor-background, var(--vscode-sideBar-background));
             --surface-light: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
-
+            
             --primary-color: var(--vscode-button-background, #007acc);
             --primary-dark: var(--vscode-button-hoverBackground, #0062a3);
             --primary-light: var(--vscode-textLink-foreground, #3794ff);
             --secondary-color: var(--vscode-button-secondaryBackground, #5f6a79);
-
+            
             --text-primary: var(--vscode-foreground, #cccccc);
             --text-secondary: var(--vscode-descriptionForeground, #999999);
-
+            
             --border-color: var(--vscode-widget-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.2)));
-
+            
             --danger-color: var(--vscode-errorForeground, #f14c4c);
             --success-color: var(--vscode-testing-iconPassed, #73c991);
             --warning-color: var(--vscode-editorWarning-foreground, #cca700);
-
+            
             /* Responsive neutral alphas for light/dark mode */
             --glass-bg: rgba(128, 128, 128, 0.05);
             --glass-border: rgba(128, 128, 128, 0.15);
@@ -513,7 +513,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             margin: 0;
             container-type: inline-size;
           }
-
+          
           .header-actions {
             display: flex;
             justify-content: space-between;
@@ -1438,7 +1438,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
         <div id="settingsModal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
           <div class="modal-content" style="background:var(--vscode-editor-background); border:1px solid var(--vscode-widget-border); border-radius:8px; width:90%; max-width:400px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.2); max-height:90vh; overflow-y:auto;">
             <h3 style="margin-top:0; margin-bottom:16px;">${e.t("accounts.settings")}</h3>
-
+            
             <div style="margin-bottom: 16px;">
               <label for="languageSelect" style="display:block; margin-bottom:8px; font-weight:bold;">${e.t("webview.language")}</label>
               <select id="languageSelect" style="width:100%; padding:8px; background:var(--vscode-dropdown-background); color:var(--vscode-dropdown-foreground); border:1px solid var(--vscode-dropdown-border); border-radius:4px;">
@@ -1511,7 +1511,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           const currentRefreshInterval = ${a};
           const isRtlDir = ${n};
           const savedSearchQuery = ${JSON.stringify(this._searchQuery)};
-
+          
           const vscode = acquireVsCodeApi();
 
           function toggleModels(headerElement, wrapperId) {
@@ -1530,7 +1530,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             btn.style.opacity = '0.7';
             btn.style.cursor = 'not-allowed';
             btn.dataset.originalText = originalText;
-
+            
             sendMessage('switchAccount', email);
           }
 
@@ -1620,7 +1620,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             const input = document.getElementById('searchInput');
             if (input) {
               input.addEventListener('input', onSearchInput);
-
+              
               // Track focus state to restore it after re-renders
               input.addEventListener('focus', () => {
                 const st = vscode.getState() || {};
@@ -1665,31 +1665,31 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           }
 
           let state = vscode.getState() || { activeModels: {} };
-
+          
           function applyActiveModels() {
              document.querySelectorAll('.account-card').forEach(card => {
                 const email = card.dataset?.email || card.querySelector('.user-info p').innerText.trim();
                 const activeModelKey = state.activeModels[email];
                 const container = card.querySelector('.models-container');
-
+                
                 if (activeModelKey && container) {
                    if (!container.originalOrder) {
                       container.originalOrder = Array.from(container.children);
                    }
-
+                   
                    // Restore original sorted order first
                    container.innerHTML = '';
                    container.originalOrder.forEach(el => {
                       el.classList.remove('active-model');
                       container.appendChild(el);
                    });
-
+                   
                    // Also remove active-model from preferred header if it exists
                    const preferredHeader = card.querySelector('.preferred-model-card');
                    if (preferredHeader) {
                       preferredHeader.classList.remove('active-model');
                    }
-
+                   
                    // Find the active model inside the container and move it to top
                    const targetModel = container.querySelector('.model-card[data-model-key="' + activeModelKey + '"]');
                    if (targetModel) {
@@ -1714,12 +1714,12 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
           function selectModel(element, email, modelKey) {
              if (pendingModelKey) return;
              pendingModelKey = modelKey;
-
+             
              element.style.opacity = '0.5';
              element.style.pointerEvents = 'none';
-
+             
              sendMessage('switchModel', email, modelKey);
-
+             
              // Fallback timeout in case of no response
              setTimeout(() => {
                 if (pendingModelKey === modelKey) {
@@ -1736,11 +1736,11 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
                 const email = message.email;
                 const modelKey = message.modelKey;
                 pendingModelKey = null;
-
+                
                 state.activeModels[email] = modelKey;
                 vscode.setState(state);
                 applyActiveModels();
-
+                
                 document.querySelectorAll('.model-card').forEach(c => {
                    c.style.opacity = '1';
                    c.style.pointerEvents = 'auto';
@@ -1834,10 +1834,10 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             const modal = document.getElementById('settingsModal');
             const select = document.getElementById('preferredModelSelect');
             const helpText = document.getElementById('settingsHelpText');
-
+            
             // Populate preferred model options
             select.innerHTML = '<option value="">${e.t("webview.noSelectionDefault")}</option>';
-
+            
             if (!hasAccounts || availableModelKeys.length === 0) {
               select.disabled = true;
               helpText.innerText = "${e.t("webview.loginRequired")}";
@@ -1846,7 +1846,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
               select.disabled = false;
               helpText.innerText = "${e.t("webview.sortExplanation")}";
               helpText.style.color = "";
-
+              
               availableModelKeys.forEach(key => {
                 const option = document.createElement('option');
                 option.value = key;
@@ -1857,7 +1857,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
                 select.appendChild(option);
               });
             }
-
+            
             // Reset interval dropdown to current value
             const intervalSelect = document.getElementById('refreshIntervalSelect');
             if (intervalSelect) {
@@ -1884,7 +1884,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             const autoRefreshEnabled = autoRefreshToggle ? autoRefreshToggle.checked : true;
             const intervalSelect = document.getElementById('refreshIntervalSelect');
             const refreshInterval = intervalSelect ? parseInt(intervalSelect.value) : 15;
-
+            
             vscode.postMessage({
               command: 'saveSettings',
               language: selectedLang,
@@ -1896,7 +1896,7 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             // Show loading overlay briefly since the webview will be re-rendered
             vscode.postMessage({ command: 'showLoading' });
           }
-
+          
           // Modify sendMessage to handle additional payload if needed
           function sendMessage(command, email = null, modelKey = null) {
             vscode.postMessage({ command, email, modelKey });
@@ -1926,11 +1926,11 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             const toast = document.getElementById('refreshToast');
             if (toast) { toast.classList.remove('visible'); }
             if (refreshToastTimeout) { clearTimeout(refreshToastTimeout); refreshToastTimeout = null; }
-
+            
             // Initialize count display
             const countEl = document.getElementById('refreshProgressCount');
             if (countEl) countEl.textContent = '0 / ' + totalAccounts;
-
+            
             const banner = document.getElementById('refreshProgressBanner');
             if (banner) banner.classList.add('visible');
           }
@@ -1940,9 +1940,9 @@ ${e.t("statusBar.tooltip")}`,n.status==="depleted"||n.status==="error"||n.status
             const percentEl = document.getElementById('refreshProgressPercent');
             const countEl = document.getElementById('refreshProgressCount');
             const barEl = document.getElementById('refreshProgressBar');
-
+            
             const percent = totalAccounts > 0 ? Math.round((currentIndex / totalAccounts) * 100) : 0;
-
+            
             if (emailEl) emailEl.innerHTML = '<span class="refresh-label">${e.t("accounts.refreshingAccount")}: </span>' + email;
             if (percentEl) percentEl.textContent = percent + '%';
             if (countEl) countEl.textContent = currentIndex + ' / ' + totalAccounts;
