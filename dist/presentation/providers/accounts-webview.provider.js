@@ -516,7 +516,7 @@ class AccountsWebviewProvider {
                     // Override version for internal consistency
                     payload._version = 2;
                 }
-                else if (parsed._format === 'antigravity-hub-backup') {
+                else if (parsed._format === 'ag-multi-backup') {
                     // Support old format import
                     if (parsed._version === 2 && parsed.encrypted) {
                         const password = await vscode.window.showInputBox({
@@ -551,7 +551,7 @@ class AccountsWebviewProvider {
                 try {
                     const jsonStr = Buffer.from(rawContent, 'base64').toString('utf-8');
                     const legacyPayload = JSON.parse(jsonStr);
-                    if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'antigravity-hub-backup') && legacyPayload._version === 1) {
+                    if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'ag-multi-backup') && legacyPayload._version === 1) {
                         vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
                         payload = legacyPayload;
                     }
@@ -568,7 +568,7 @@ class AccountsWebviewProvider {
                 }
             }
             // ── Validate structure ──
-            if ((payload._format !== 'ag-multi-backup' && payload._format !== 'antigravity-hub-backup') ||
+            if ((payload._format !== 'ag-multi-backup' && payload._format !== 'ag-multi-backup') ||
                 !Array.isArray(payload.accounts) ||
                 payload.accounts.length === 0) {
                 this._view?.webview.postMessage({ command: 'hideLoading' });

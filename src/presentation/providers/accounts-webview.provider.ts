@@ -575,7 +575,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           payload = parsed as ExportPayload;
           // Override version for internal consistency
           (payload as any)._version = 2;
-        } else if (parsed._format === 'antigravity-hub-backup') {
+        } else if (parsed._format === 'ag-multi-backup') {
           // Support old format import
           if (parsed._version === 2 && parsed.encrypted) {
             const password = await vscode.window.showInputBox({
@@ -604,7 +604,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           const jsonStr = Buffer.from(rawContent, 'base64').toString('utf-8');
           const legacyPayload = JSON.parse(jsonStr) as LegacyExportPayload;
 
-          if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'antigravity-hub-backup') && legacyPayload._version === 1) {
+          if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'ag-multi-backup') && legacyPayload._version === 1) {
             vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
             payload = legacyPayload as unknown as ExportPayload;
           } else {
@@ -621,7 +621,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
       // ── Validate structure ──
       if (
-        (payload._format !== 'ag-multi-backup' && payload._format !== 'antigravity-hub-backup') ||
+        (payload._format !== 'ag-multi-backup' && payload._format !== 'ag-multi-backup') ||
         !Array.isArray(payload.accounts) ||
         payload.accounts.length === 0
       ) {
