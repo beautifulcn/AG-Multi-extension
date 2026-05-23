@@ -29,13 +29,6 @@ AG Multi 是一款专为 Antigravity IDE 设计的账户管理扩展，旨在简
 ## 版本历史
 
 ### 3.0.0
-- **品牌更新**：正式更名为 AG Multi。
+- **品牌确立**：正式命名为 AG Multi。
 - **稳定性提升**：优化核心切换逻辑。
 - **语言包**：新增完整的国际化支持。
-
-### 0.2.0
-- **目录兼容**：适配全新的 Antigravity IDE 路径规则。
-- **流程优化**：增强路径自动检测与进程重启的可靠性。
-
----
-MIT License | [GitHub Repository](https://github.com/beautifulcn/AG-Multi-extension.git)
