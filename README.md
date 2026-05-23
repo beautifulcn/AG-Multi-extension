@@ -1,6 +1,6 @@
 # AG Multi
 
-![AG Multi Logo](resources/icons/brand-logo.svg)
+![AG Multi Logo](resources/icons/icon.png)
 
 AG Multi 是一款专为 Antigravity IDE 设计的账户管理扩展，旨在简化多 Google 账户之间的切换流程，并提供实时的 AI 额度监控功能。
 
