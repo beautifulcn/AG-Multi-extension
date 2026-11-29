@@ -6,6 +6,7 @@
   "command.switchAccount": "切换账户",
   "command.refreshBalances": "刷新所有余额",
   "command.setLanguage": "设置语言",
+  "command.checkAuthorizations": "检查账户授权",
   "config.title": "AG Multi",
   "config.language": "扩展程序界面的显示语言",
   "config.language.auto": "自动（从编辑器检测）",

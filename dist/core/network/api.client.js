@@ -9,6 +9,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ApiClient = void 0;
 const app_constants_1 = require("../constants/app.constants");
 const logger_1 = require("../utils/logger");
+const http_utils_1 = require("./http.utils");
 class ApiClient {
     /**
      * Constructs the required Antigravity User-Agent based on OS.
@@ -32,15 +33,13 @@ class ApiClient {
         if (options.accessToken) {
             headers['Authorization'] = `Bearer ${options.accessToken}`;
         }
-        const fetchOptions = {
-            method: options.method || 'GET',
-            headers,
-        };
-        if (options.body) {
-            fetchOptions.body = JSON.stringify(options.body);
-        }
         try {
-            const response = await fetch(url, fetchOptions);
+            const response = await http_utils_1.HttpUtils.request(url, {
+                method: options.method || 'GET',
+                headers,
+                body: options.body ? JSON.stringify(options.body) : undefined,
+                timeoutMs: 15000,
+            });
             if (!response.ok) {
                 throw new Error(`API Error: ${response.status} ${response.statusText}`);
             }

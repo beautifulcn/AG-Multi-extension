@@ -18,7 +18,7 @@ export declare class BalanceService {
      * Orchestrates the fetching of credits and plan type for an account.
      * Executes multiple fallback strategies sequentially to guarantee reliability.
      */
-    getBalanceInfo(accessToken: string): Promise<BalanceResult>;
+    getBalanceInfo(accessToken: string, projectId?: string): Promise<BalanceResult>;
     private tryLoadCodeAssist;
     private tryFallbackLoadCodeAssist;
     private tryFetchAvailableModels;

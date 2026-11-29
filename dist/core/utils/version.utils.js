@@ -109,6 +109,11 @@ function detectVersionWindows() {
         path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe'),
         path.join(process.env.PROGRAMFILES || '', 'Antigravity', 'Antigravity.exe'),
     ];
+    for (const drive of ['C:', 'D:', 'E:', 'F:']) {
+        possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity IDE', 'Antigravity IDE.exe'));
+        possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity IDE', 'Antigravity.exe'));
+        possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity', 'Antigravity.exe'));
+    }
     for (const exePath of possiblePaths) {
         if (fs.existsSync(exePath)) {
             try {

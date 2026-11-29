@@ -29,7 +29,7 @@ import { AccountsWebviewProvider } from './presentation/providers/accounts-webvi
  */
 export function activate(context: vscode.ExtensionContext): void {
   const logger = Logger.getInstance();
-  logger.info('AG Multi is activating...');
+  logger.info(`AG Multi ${context.extension.packageJSON.version} is activating...`);
 
   // ── Initialize Configuration ──
   const config = ExtensionConfig.getInstance();
@@ -111,7 +111,19 @@ function registerCommands(
     })
   );
 
-  // No longer syncing on startup, webview detects it dynamically on render.
+  // A detached worker can only report completion after the restarted backend
+  // confirms which account it actually uses.
+  void accountService.verifyAccountSwitchOnStartup();
+
+  disposables.push(vscode.commands.registerCommand('ag-multi.checkAuthorizations', async () => {
+    await accountService.checkSavedAuthorizations(true);
+    const accounts = await accountRepo.getAllAccounts();
+    const result = await Promise.all(accounts.map(async account => ({ email: account.email,
+      status: await accountService.getAccountAuthorizationStatus(account.email),
+      hasSavedLogin: !!await accountRepo.getTokens(account.email) })));
+    Logger.getInstance().info(`Saved authorizations: ${JSON.stringify(result)}`);
+    return result;
+  }));
 
   disposables.push(
     vscode.commands.registerCommand('ag-multi.openPanel', () => {
@@ -145,17 +157,18 @@ function registerCommands(
         const isActive = activeEmailLower !== null && a.email.toLowerCase() === activeEmailLower;
         let creditsStr = '?';
         if (a.balances && Object.keys(a.balances).length > 0) {
-          creditsStr = Object.values(a.balances).join('/');
+          creditsStr = Object.values(a.balances).map(value => typeof value === 'number' ? value : value?.value ?? '?').join('/');
         }
         return {
           label: `${isActive ? '✅ ' : ''}${a.displayName}`,
-          description: `${creditsStr} Credits`,
+          description: `${a.email} · ${creditsStr} Credits`,
           email: a.email
         };
       });
 
       const picked = await vscode.window.showQuickPick(items, {
-        placeHolder: i18n.t('extension.selectAccountToSwitch')
+        placeHolder: i18n.t('extension.selectAccountToSwitch'),
+        matchOnDescription: true
       });
 
       if (picked) {

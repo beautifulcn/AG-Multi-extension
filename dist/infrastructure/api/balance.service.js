@@ -13,15 +13,17 @@ const api_client_1 = require("../../core/network/api.client");
 const app_constants_1 = require("../../core/constants/app.constants");
 const logger_1 = require("../../core/utils/logger");
 const account_model_1 = require("../../core/domain/models/account.model");
+const model_quota_1 = require("./model-quota");
 class BalanceService {
     /**
      * Orchestrates the fetching of credits and plan type for an account.
      * Executes multiple fallback strategies sequentially to guarantee reliability.
      */
-    async getBalanceInfo(accessToken) {
+    async getBalanceInfo(accessToken, projectId) {
         const result = {
             balances: {},
             plan: account_model_1.AccountPlan.UNKNOWN,
+            projectId,
             hasError: false
         };
         try {
@@ -30,7 +32,7 @@ class BalanceService {
             const codeAssist = await this.tryLoadCodeAssist(accessToken);
             if (codeAssist) {
                 result.plan = this.parsePlanName(codeAssist.planName);
-                result.projectId = codeAssist.projectId;
+                result.projectId = codeAssist.projectId || result.projectId;
                 if (codeAssist.balances && Object.keys(codeAssist.balances).length > 0) {
                     result.balances = codeAssist.balances;
                 }
@@ -53,9 +55,10 @@ class BalanceService {
             }
             // Strategy 4: Fetch Available Models (Model percentages)
             logger_1.Logger.getInstance().debug('Attempting to fetch available models...');
-            const modelBalances = await this.tryFetchAvailableModels(accessToken, result.projectId);
-            if (Object.keys(modelBalances).length > 0) {
-                result.balances = { ...result.balances, ...modelBalances };
+            const modelQuotas = await this.tryFetchAvailableModels(accessToken, result.projectId);
+            result.hasError = modelQuotas.hasError;
+            if (Object.keys(modelQuotas.balances).length > 0) {
+                result.balances = { ...result.balances, ...modelQuotas.balances };
             }
             // Final Check
             if (Object.keys(result.balances).length === 0) {
@@ -115,7 +118,6 @@ class BalanceService {
         }
     }
     async tryFetchAvailableModels(accessToken, projectId) {
-        const balances = {};
         const body = projectId ? { project: projectId } : {};
         for (const url of app_constants_1.API.FETCH_MODELS_URLS) {
             try {
@@ -125,19 +127,23 @@ class BalanceService {
                     body,
                     accessToken
                 });
-                if (data && data.models) {
-                    for (const [modelId, modelData] of Object.entries(data.models)) {
-                        if (modelData.quotaInfo) {
-                            const fraction = modelData.quotaInfo.remainingFraction !== undefined ? modelData.quotaInfo.remainingFraction : 0;
-                            balances[modelId] = {
-                                value: Math.round(fraction * 100),
-                                resetTime: modelData.quotaInfo.resetTime
-                            };
+                if (data?.models && Object.keys(data.models).length > 0) {
+                    let summary;
+                    // Quotas vary by backend. Pair this request with the catalog backend,
+                    // rather than accepting a different environment's default 100%.
+                    const summaryUrl = new URL(app_constants_1.API.QUOTA_SUMMARY_PATH, url).toString();
+                    if (projectId) {
+                        try {
+                            summary = await api_client_1.ApiClient.request(summaryUrl, { method: 'POST', body, accessToken });
+                        }
+                        catch {
+                            logger_1.Logger.getInstance().warn(`Could not fetch shared model quotas from ${summaryUrl}.`);
                         }
                     }
-                    if (Object.keys(balances).length > 0) {
-                        logger_1.Logger.getInstance().info(`Successfully fetched model quotas from ${url}`);
-                        return balances;
+                    const quotas = (0, model_quota_1.mergeModelQuotas)(data.models, summary);
+                    if (Object.keys(quotas.balances).length > 0 || quotas.hasError) {
+                        logger_1.Logger.getInstance().info(`Fetched model quotas from ${url}; shared quota sync ${quotas.hasError ? 'incomplete' : 'complete'}.`);
+                        return quotas;
                     }
                 }
             }
@@ -145,7 +151,7 @@ class BalanceService {
                 logger_1.Logger.getInstance().debug(`Failed to fetch models from ${url}`);
             }
         }
-        return balances;
+        return { balances: {}, hasError: true };
     }
     /**
      * Safely extracts credits, plan name, and project ID from the messy loadCodeAssist JSON response.

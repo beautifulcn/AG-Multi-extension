@@ -11,7 +11,7 @@ import { CryptoUtils } from '../utils/crypto.utils';
 import { PathUtils } from '../utils/path.utils';
 import { Logger } from '../utils/logger';
 
-export class SecureDatabase<T extends Record<string, any>> {
+export class SecureDatabase<T extends object> {
   private filePath: string;
   private data: T | null = null;
   private isLoaded = false;

@@ -7,6 +7,8 @@
 // Models
 export {
   Account,
+  AccountBalances,
+  ModelBalance,
   AccountPlan,
   AccountStatus,
   AccountCreationData,

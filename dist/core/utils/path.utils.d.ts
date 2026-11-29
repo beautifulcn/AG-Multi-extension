@@ -13,11 +13,12 @@ export declare class PathUtils {
      * - macOS: ~/Library/Application Support/Antigravity [IDE]
      * - Linux: ~/.config/Antigravity [IDE]
      */
-    static getAntigravityDataPath(): string;
+    static getAntigravityDataPath(globalStoragePath?: string): string;
     /**
      * Gets the path to the SQLite state database where Antigravity stores OAuth tokens.
      */
-    static getVscdbPath(): string;
+    static getVscdbPath(globalStoragePath?: string): string;
+    static getProfileVscdbPath(globalStoragePath?: string): string;
     /**
      * Checks if a path is absolute, if not resolves it against the extension root.
      */
@@ -26,6 +27,6 @@ export declare class PathUtils {
      * Gets the path to storage.json where Antigravity stores telemetry fingerprints.
      * This file sits alongside state.vscdb in the globalStorage directory.
      */
-    static getStorageJsonPath(): string;
+    static getStorageJsonPath(globalStoragePath?: string): string;
 }
 //# sourceMappingURL=path.utils.d.ts.map

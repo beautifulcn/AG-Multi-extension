@@ -11,6 +11,7 @@ import { Account, AccountCreationData, AccountTokens, AccountSummary } from '../
 import { DeviceProfile } from '../../core/domain/models/device-profile.model';
 export declare class AccountRepositoryImpl implements IAccountRepository {
     private context;
+    private readonly tokenOperations;
     constructor(context: vscode.ExtensionContext);
     getAllAccounts(): Promise<Account[]>;
     getAccount(email: string): Promise<Account | null>;
@@ -20,7 +21,11 @@ export declare class AccountRepositoryImpl implements IAccountRepository {
     getActiveAccountEmail(): Promise<string | null>;
     setActiveAccount(email: string): Promise<void>;
     storeTokens(email: string, tokens: AccountTokens): Promise<void>;
+    storeTokensIfUnchanged(email: string, tokens: AccountTokens, previous: AccountTokens): Promise<boolean>;
+    private serializeTokens;
+    private writeTokens;
     getTokens(email: string): Promise<AccountTokens | null>;
+    private readTokens;
     getAccountSummaries(): Promise<AccountSummary[]>;
     private deviceProfileKey;
     storeDeviceProfile(email: string, profile: DeviceProfile): Promise<void>;

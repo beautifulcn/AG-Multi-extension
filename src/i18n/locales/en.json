@@ -118,6 +118,14 @@
     "activate": "Activate",
     "remove": "Remove",
     "reAuthenticate": "Re-sign in",
+    "completeAuthorization": "Update permissions",
+    "verifyAccount": "Verify account",
+    "checkEligibility": "Check availability",
+    "verificationRequired": "Needs verification",
+    "ineligible": "Unavailable",
+    "verificationBanner": "Google granted the login permissions, but requires verification of this account's Antigravity eligibility. Verify the account, check availability, then activate it.",
+    "permissionsRequired": "Needs permissions",
+    "permissionsBanner": "This account's login is saved. Update the permissions required by Antigravity once, then activate it directly.",
     "expiredBanner": "Session expired. Please sign in again to restore access.",
     "noAvailableModels": "No models available",
     "preferred": "Preferred",
@@ -141,7 +149,8 @@
     "switched": "✅ Switched to {{email}} ({{amount}} credits)",
     "tokenExpired": "🔑 Token expired for {{email}}. Please re-authenticate.",
     "connectionError": "❌ Failed to connect to {{email}}",
-    "refreshComplete": "✅ All balances refreshed"
+    "refreshComplete": "✅ All balances refreshed",
+    "refreshFailed": "⚠️ Quota sync failed for {{count}} account(s). Please try again."
   },
   "auth": {
     "signingIn": "Signing in with Google...",
@@ -187,6 +196,8 @@
     "sortExplanation": "Accounts will be sorted by the balance of this model first.",
     "loginRequired": "Sign in to an account to enable this option",
     "activating": "Activating...",
+    "checkingLogin": "Checking login…",
+    "authorizing": "Waiting for consent…",
     "language": "Language",
     "languageAuto": "Auto (System Default)",
     "autoRefreshLabel": "Auto-Refresh Balances",
@@ -218,15 +229,28 @@
     "refreshCooldown": "⏳ Please wait {{seconds}} seconds before refreshing again.",
     "accountRemoved": "Account {{email}} and all its data removed successfully.",
     "switchFailed": "Failed to switch to account {{email}}. Please check errors and try again.",
-    "reAuthSuccess": "✅ Session restored successfully for {{email}}.",
+    "reAuthSuccess": "✅ Updated the Google login for {{email}}. Antigravity availability is shown in the panel.",
     "reAuthFailed": "❌ Re-authentication failed for {{email}}: {{error}}",
-    "reAuthEmailMismatch": "The signed-in account ({{actual}}) does not match the expected account ({{expected}}). Please sign in with the correct Google account."
+    "reAuthEmailMismatch": "The signed-in account ({{actual}}) does not match the expected account ({{expected}}). Please sign in with the correct Google account.",
+    "checkingSavedLogin": "Checking the saved login for {{email}}…",
+    "permissionsRequired": "The saved login for {{email}} lacks permissions required by Antigravity. Click this account's Update permissions button, then activate it.",
+    "loginCheckFailed": "Could not check the saved login for {{email}}. Check your network connection and try again. {{error}}",
+    "accountVerificationRequired": "The saved login for {{email}} is valid, but Google requires verification of its Antigravity eligibility. Click Verify account, then check availability before activating.",
+    "accountNotEligible": "{{email}} is currently unavailable in Antigravity. {{reason}}",
+    "eligibilityUnknown": "Could not confirm Antigravity eligibility for {{email}}. Complete the initial sign-in in the official interface, then check availability.",
+    "completeAccountVerification": "Complete Google's official account verification using {{email}}, then return and click Check availability.",
+    "accountEligibilityReady": "{{email}} is confirmed eligible for Antigravity and can now be activated."
   },
   "stateDb": {
     "outdatedAntigravity": "Installed Antigravity version is older than {{minVersion}} and not supported.\nPlease update Antigravity to version {{minVersion}} or newer to use account switching.",
     "dbNotFound": "Antigravity database not found.\nMake sure you have launched Antigravity and logged in at least once.",
     "injectionFailed": "Failed to inject data into database: {{error}}\nTry closing all other Antigravity windows and try again.",
-    "reloadPrompt": "This window will close and Antigravity will be reopened with the new account."
+    "reloadPrompt": "All Antigravity windows will save files and exit, then restart automatically. Success is reported only after the actual signed-in account is verified.",
+    "switchInProgress": "An account switch is in progress. Please wait for Antigravity to restart.",
+    "switchScheduled": "Switching to {{email}}. Antigravity will restart…",
+    "switchVerified": "Antigravity is confirmed to be using {{email}}.",
+    "switchVerificationFailed": "Could not confirm the switch to {{email}}. Actual account: {{actual}}. {{error}}",
+    "permissionsSignOut": "Antigravity signed out because the saved Google permissions are outdated. Re-sign in to this account in AG Multi, accept the requested permissions, then switch again."
   },
   "oauth": {
     "timeout": "Authentication timeout. Please try again.",
@@ -239,16 +263,17 @@
   },
   "authService": {
     "noRefreshToken": "Refresh Token not received. Please try again and accept all permissions.",
-    "noEmail": "Email not retrieved. Please check permissions."
+    "noEmail": "Email not retrieved. Please check permissions.",
+    "missingPermissions": "Google did not grant the permissions required by Antigravity. Re-sign in and accept all requested permissions before switching."
   },
   "extension": {
     "noAccountsToSwitch": "No accounts registered. Please add an account first.",
     "selectAccountToSwitch": "Select the account you want to switch to"
   },
   "switchPrompt": {
-    "title": "Successfully switched account to {{email}}",
-    "detail": "The editor needs to be reloaded to activate the new account. Would you like to reload now? (All open files will be automatically saved)",
-    "actionYes": "Reload Now",
+    "title": "Switch to {{email}} and restart Antigravity?",
+    "detail": "Save files and restart, then verify the account Antigravity actually uses.",
+    "actionYes": "Switch and Restart",
     "actionNo": "Later"
   },
   "theme": {

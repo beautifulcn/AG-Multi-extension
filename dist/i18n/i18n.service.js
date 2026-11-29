@@ -14,9 +14,14 @@
  * - Adding a new language = adding a new JSON file + registering it
  * - No if/else or switch statements in UI code — just call i18n.t('key')
  */
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.I18nService = void 0;
 const logger_1 = require("../core/utils/logger");
+const en_json_1 = __importDefault(require("./locales/en.json"));
+const zh_CN_json_1 = __importDefault(require("./locales/zh-CN.json"));
 class I18nService {
     static instance;
     /** Currently active locale code */
@@ -153,9 +158,9 @@ class I18nService {
      */
     registerBuiltInLocales() {
         // English
-        this.registerLocale({ code: 'en', name: 'English', dir: 'ltr' }, require('./locales/en.json'));
+        this.registerLocale({ code: 'en', name: 'English', dir: 'ltr' }, en_json_1.default);
         // Simplified Chinese
-        this.registerLocale({ code: 'zh-CN', name: '简体中文', dir: 'ltr' }, require('./locales/zh-CN.json'));
+        this.registerLocale({ code: 'zh-CN', name: '简体中文', dir: 'ltr' }, zh_CN_json_1.default);
     }
 }
 exports.I18nService = I18nService;

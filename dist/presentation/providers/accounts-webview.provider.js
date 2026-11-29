@@ -89,12 +89,14 @@ class AccountsWebviewProvider {
                     break;
                 case 'switchAccount':
                     if (message.email) {
-                        const confirm = await vscode.window.showWarningMessage(i18n.t('accounts.confirmSwitch', { email: message.email }), { modal: true }, i18n.t('common.yes'));
-                        if (confirm === i18n.t('common.yes')) {
-                            await this.accountService.switchAccountWorkflow(message.email);
+                        let scheduled = false;
+                        try {
+                            scheduled = await this.accountService.switchAccountWorkflow(message.email, true) === 'scheduled';
                         }
-                        else {
-                            this._view?.webview.postMessage({ command: 'accountSwitchCancelled', email: message.email });
+                        finally {
+                            if (!scheduled) {
+                                this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email });
+                            }
                         }
                     }
                     break;
@@ -105,7 +107,23 @@ class AccountsWebviewProvider {
                     break;
                 case 'reAuthenticate':
                     if (message.email) {
-                        await this.accountService.reAuthenticateWorkflow(message.email);
+                        try {
+                            await this.accountService.reAuthenticateWorkflow(message.email);
+                        }
+                        finally {
+                            this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email });
+                        }
+                    }
+                    break;
+                case 'verifyEligibility':
+                case 'checkEligibility':
+                    if (message.email) {
+                        try {
+                            await this.accountService.verifyAccountEligibilityWorkflow(message.email, message.command === 'verifyEligibility');
+                        }
+                        finally {
+                            this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email });
+                        }
                     }
                     break;
                 case 'refreshAccounts':
@@ -127,7 +145,9 @@ class AccountsWebviewProvider {
                     break;
                 case 'switchModel':
                     if (message.email && message.modelKey) {
+                        await this.accountRepo.setPreferredModel(message.modelKey);
                         this._view?.webview.postMessage({ command: 'modelSwitched', email: message.email, modelKey: message.modelKey });
+                        this.refresh();
                     }
                     break;
                 case 'exportAccounts':
@@ -177,6 +197,7 @@ class AccountsWebviewProvider {
             const accounts = await this.accountRepo.getAllAccounts();
             if (accounts.length === 0)
                 return;
+            await this.accountService.checkSavedAuthorizations();
             const config = extension_config_1.ExtensionConfig.getInstance();
             if (config.isAutoRefreshEnabled()) {
                 // Auto-refresh ENABLED: check global interval (user-configured, default 15 min)
@@ -218,12 +239,12 @@ class AccountsWebviewProvider {
      *   - When the user clicks the manual refresh button
      *
      * Flow:
-     *   1. Check if the tool's account list is empty → stop
+     *   1. Check if the tool's account list is empty — stop
      *   2. Read the logged-in email from Antigravity's state.vscdb
-     *   3. If no email (logged out) → clear pin, stop
+     *   3. If no email (logged out) — clear pin, stop
      *   4. If email exists, check if it's in the tool's account list
-     *   5. If found → pin it (store in _pinnedActiveEmail)
-     *   6. If not found → clear pin
+     *   5. If found — pin it (store in _pinnedActiveEmail)
+     *   6. If not found — clear pin
      */
     async detectAndPinActiveAccount() {
         // Step 1: Check if the account list is empty
@@ -239,7 +260,7 @@ class AccountsWebviewProvider {
             logger_1.Logger.getInstance().info('Failed to read active email, preserving current pin.');
             return;
         }
-        // Step 3: If no account (Antigravity is logged out) → clear pin and stop
+        // Step 3: If no account (Antigravity is logged out) — clear pin and stop
         if (!activeEmail) {
             this._pinnedActiveEmail = null;
             return;
@@ -608,6 +629,7 @@ class AccountsWebviewProvider {
                     accessToken: entry.tokens.accessToken,
                     refreshToken: entry.tokens.refreshToken,
                     expiresAt: entry.tokens.expiresAt,
+                    scopes: entry.tokens.scopes,
                 });
                 // Restore balances and other metadata
                 await this.accountRepo.updateAccount(entry.email, {
@@ -698,6 +720,7 @@ class AccountsWebviewProvider {
         const configAutoRefresh = vscode.workspace.getConfiguration('agMulti').get('autoRefreshEnabled', true);
         const configRefreshInterval = vscode.workspace.getConfiguration('agMulti').get('refreshIntervalMinutes', 15);
         const accounts = await this.accountRepo.getAccountSummaries();
+        const authorizations = new Map(await Promise.all(accounts.map(async (account) => [account.email, await this.accountService.getAccountAuthorizationStatus(account.email)])));
         // ── Resolve Branded Assets ──
         const brandLogoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'brand-logo.svg'));
         const onlyLogoUri = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'resources', 'icons', 'only_logo.png'));
@@ -845,11 +868,7 @@ class AccountsWebviewProvider {
             // Move preferred model to top of the list if set, and extract it for the collapse header
             let preferredModelData = null;
             if (effectivePreferred) {
-                const prefIdx = processedModels.findIndex(m => m.key.toLowerCase() === effectivePreferred.toLowerCase());
-                if (prefIdx > -1) {
-                    const [prefModel] = processedModels.splice(prefIdx, 1);
-                    preferredModelData = prefModel;
-                }
+                preferredModelData = processedModels.find(m => m.key.toLowerCase() === effectivePreferred.toLowerCase()) || null;
             }
             // Generate Credits HTML (google_one_ai)
             const creditsHtml = creditBalances.length > 0
@@ -867,6 +886,8 @@ class AccountsWebviewProvider {
                     const displayKey = isImage ? m.key : m.key;
                     const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
                     const timeStr = formatTime(m.resetTime);
+                    const isPreferred = preferredModelData && m.key === preferredModelData.key;
+                    const preferredBadge = isPreferred ? `<span class="preferred-badge">${i18n.t('accounts.preferred', { defaultValue: 'Preferred' })}</span>` : '';
                     // Determine progress bar color class and alert
                     let colorClass = 'bg-high';
                     let alertIcon = '';
@@ -881,9 +902,9 @@ class AccountsWebviewProvider {
                         colorClass = 'bg-med';
                     }
                     return `
-            <div class="model-card" data-model-key="${m.key}" onclick="selectModel(this, '${acc.email}', '${m.key}')" style="cursor: pointer;" title="${i18n.t('webview.selectThisModel')}">
+            <div class="model-card ${isPreferred ? 'is-preferred' : ''}" data-model-key="${m.key}" onclick="selectModel(this, '${acc.email}', '${m.key}')" style="cursor: pointer;" title="${i18n.t('webview.selectThisModel')}">
               <div class="model-header">
-                <span class="model-name">${displayKey}${imageBadge}</span>
+                <span class="model-name">${displayKey}${imageBadge}${preferredBadge}</span>
                 <span class="model-reset">${timeStr}</span>
               </div>
               <div class="progress-bar-container">
@@ -898,31 +919,10 @@ class AccountsWebviewProvider {
             let collapseHeaderHtml = '';
             const wrapperId = `collapse-${acc.email.replace(/[@.]/g, '-')}`;
             if (preferredModelData) {
-                const isImage = preferredModelData.key.endsWith('image');
-                const displayKey = isImage ? preferredModelData.key : preferredModelData.key;
-                const imageBadge = isImage ? `<span class="image-badge-icon" title="Image Model" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2v12h14V2H1zm13 11H2V3h12v10zM5 5.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM4 11l3-4 2 3 3-5 2 6H4z"/></svg></span>` : '';
-                const timeStr = formatTime(preferredModelData.resetTime);
-                let colorClass = 'bg-high';
-                let alertIcon = '';
-                if (preferredModelData.value < 20) {
-                    colorClass = 'bg-low';
-                    alertIcon = ` <span class="critical-alert" title="${i18n.t('webview.veryLowBalance')}" style="margin-inline-start:4px;"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm0 3.2L2.6 13h10.8L8 4.2zM7 11h2v1H7v-1zm0-4h2v3H7V7z"/></svg></span>`;
-                }
-                else if (preferredModelData.value < 32) {
-                    colorClass = 'bg-low';
-                }
-                else if (preferredModelData.value < 60) {
-                    colorClass = 'bg-med';
-                }
                 collapseHeaderHtml = `
          <div class="collapse-header unified-collapse" onclick="toggleModels(this, '${wrapperId}')" title="${i18n.t('webview.showAvailableModels')}">
-            <span class="collapse-title">${i18n.t('accounts.models')}</span>
+            <span class="collapse-title">${i18n.t('accounts.availableModels', { count: processedModels.length })}</span>
             <div class="collapse-header-right">
-               <div class="pref-badge preferred-model-card" data-model-key="${preferredModelData.key}" onclick="event.stopPropagation(); selectModel(this, '${acc.email}', '${preferredModelData.key}')" title="${i18n.t('webview.activatePreferredModel')}">
-                 <span class="pref-badge-name">${displayKey}${imageBadge}</span>
-                 <div class="pref-badge-bar"><div class="progress-bar ${colorClass}" style="width: ${preferredModelData.value}%"></div></div>
-                 <span class="pref-badge-val ${colorClass}-text">${preferredModelData.value}%${alertIcon}</span>
-               </div>
                <span class="collapse-icon"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.976 10.072l4.357-4.357.62.618L8.285 11l-.309.309L7.667 11 3 6.333l.619-.618 4.357 4.357z"/></svg></span>
             </div>
          </div>
@@ -936,12 +936,17 @@ class AccountsWebviewProvider {
          </div>
          `;
             }
-            const isExpired = acc.status === account_model_1.AccountStatus.TOKEN_EXPIRED;
+            const isExpired = acc.status === account_model_1.AccountStatus.TOKEN_EXPIRED || authorizations.get(acc.email) === 'needsLogin';
+            const needsPermissions = authorizations.get(acc.email) === 'needsPermissions';
+            const needsVerification = acc.eligibility?.status === 'verificationRequired';
+            const unavailable = acc.eligibility?.status === 'ineligible' || acc.eligibility?.status === 'unknown';
             const activeBadge = acc.isActive
                 ? `<div class="badge active-badge">${i18n.t('accounts.active')}</div>`
                 : isExpired
                     ? `<div class="badge expired-badge">${i18n.t('accounts.expired')}</div>`
-                    : '';
+                    : needsPermissions ? `<div class="badge expired-badge">${i18n.t('accounts.permissionsRequired')}</div>`
+                        : needsVerification ? `<div class="badge expired-badge">${i18n.t('accounts.verificationRequired')}</div>`
+                            : unavailable ? `<div class="badge expired-badge">${i18n.t('accounts.ineligible')}</div>` : '';
             // For expired accounts, show a warning banner instead of models
             const expiredBannerHtml = isExpired ? `
         <div class="expired-banner">
@@ -949,8 +954,16 @@ class AccountsWebviewProvider {
           <span class="expired-banner-text">${i18n.t('accounts.expiredBanner')}</span>
         </div>
       ` : '';
+            const permissionsBannerHtml = needsPermissions ? `
+        <div class="expired-banner"><span class="expired-banner-text">${i18n.t('accounts.permissionsBanner')}</span></div>
+      ` : '';
+            const verificationBannerHtml = needsVerification ? `
+        <div class="expired-banner"><span class="expired-banner-text">${i18n.t('accounts.verificationBanner')}</span></div>
+      ` : '';
             // Build card body: models section only for non-expired accounts
             const cardBody = isExpired ? expiredBannerHtml : `
+          ${permissionsBannerHtml}
+          ${verificationBannerHtml}
           ${creditsHtml}
           
           <div class="models-section">
@@ -964,18 +977,20 @@ class AccountsWebviewProvider {
             </div>
           </div>
       `;
-            // Build card actions: re-authenticate for expired, activate for normal
+            // Browser authentication is an explicit action, separate from activation.
             let actionsHtml = '';
-            if (isExpired) {
+            if (isExpired || needsPermissions) {
                 actionsHtml = `
-          <button class="btn btn-warning" onclick="sendMessage('reAuthenticate', '${acc.email}')">${i18n.t('accounts.reAuthenticate')}</button>
-          <button class="btn btn-danger" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
+          <button class="btn btn-warning account-action" onclick="handleReAuthenticate(this, '${acc.email}')">${i18n.t(needsPermissions ? 'accounts.completeAuthorization' : 'accounts.reAuthenticate')}</button>
+          <button class="btn btn-danger account-action" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
         `;
             }
             else {
                 actionsHtml = `
-          ${!acc.isActive ? `<button class="btn btn-primary" onclick="handleSwitchAccount(this, '${acc.email}')">${i18n.t('accounts.activate')}</button>` : ''}
-          <button class="btn btn-danger" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
+          ${needsVerification ? `<button class="btn btn-warning account-action" onclick="handleAccountAction(this, '${acc.email}', 'verifyEligibility')">${i18n.t('accounts.verifyAccount')}</button>` : ''}
+          ${needsVerification || unavailable ? `<button class="btn btn-primary account-action" onclick="handleAccountAction(this, '${acc.email}', 'checkEligibility')">${i18n.t('accounts.checkEligibility')}</button>`
+                    : !acc.isActive ? `<button class="btn btn-primary account-action" onclick="handleSwitchAccount(this, '${acc.email}')">${i18n.t('accounts.activate')}</button>` : ''}
+          <button class="btn btn-danger account-action" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
         `;
             }
             return `
@@ -1380,6 +1395,22 @@ class AccountsWebviewProvider {
             border: 1px solid var(--focus-border);
             background: var(--hover-bg);
             box-shadow: 0 0 8px var(--shadow-color);
+          }
+
+          .model-card.is-preferred {
+            border-inline-start: 3px solid var(--primary-color);
+          }
+
+          .preferred-badge {
+            font-size: 0.65rem;
+            background: var(--primary-color);
+            color: var(--vscode-button-foreground, white);
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-inline-start: 6px;
+            font-weight: 600;
+            vertical-align: middle;
+            opacity: 0.9;
           }
 
           .model-card:hover {
@@ -1929,7 +1960,7 @@ class AccountsWebviewProvider {
         ${accounts.length > 0 ? `
         <div class="search-container" id="searchContainer">
           <input type="text" id="searchInput" class="search-input" placeholder="${i18n.t('accounts.searchPlaceholder')}" autocomplete="off" />
-          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">✕</button>
+          <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()">×</button>
         </div>` : ''}
 
         <div id="accounts-list">
@@ -2051,21 +2082,35 @@ class AccountsWebviewProvider {
           function toggleModels(headerElement, wrapperId) {
             const wrapper = document.getElementById(wrapperId);
             if (wrapper) {
-              wrapper.classList.toggle('expanded');
+              const isExpanded = wrapper.classList.toggle('expanded');
               headerElement.classList.toggle('expanded');
+
+              // Persist expanded state
+              const st = vscode.getState() || { activeModels: {}, expandedStates: {} };
+              if (!st.expandedStates) st.expandedStates = {};
+              st.expandedStates[wrapperId] = isExpanded;
+              vscode.setState(st);
             }
           }
 
-          function handleSwitchAccount(btn, email) {
-            if (btn.disabled) return;
-            btn.disabled = true;
+          let accountActionPending = false;
+          function handleAccountAction(btn, email, command) {
+            if (accountActionPending || btn.disabled) return;
+            accountActionPending = true;
+            document.querySelectorAll('.account-action').forEach(button => button.disabled = true);
             const originalText = btn.innerText;
-            btn.innerText = '${i18n.t('webview.activating')}';
+            btn.innerText = command === 'reAuthenticate' ? '${i18n.t('webview.authorizing')}' : '${i18n.t('webview.checkingLogin')}';
             btn.style.opacity = '0.7';
             btn.style.cursor = 'not-allowed';
             btn.dataset.originalText = originalText;
             
-            sendMessage('switchAccount', email);
+            sendMessage(command, email);
+          }
+          function handleSwitchAccount(btn, email) {
+            handleAccountAction(btn, email, 'switchAccount');
+          }
+          function handleReAuthenticate(btn, email) {
+            handleAccountAction(btn, email, 'reAuthenticate');
           }
 
           // ── Refresh button ──
@@ -2198,14 +2243,23 @@ class AccountsWebviewProvider {
             sendMessage('cancelRefresh');
           }
 
-          let state = vscode.getState() || { activeModels: {} };
+          let state = vscode.getState() || { activeModels: {}, expandedStates: {} };
           
           function applyActiveModels() {
              document.querySelectorAll('.account-card').forEach(card => {
                 const email = card.dataset?.email || card.querySelector('.user-info p').innerText.trim();
                 const activeModelKey = state.activeModels[email];
                 const container = card.querySelector('.models-container');
-                
+                const wrapperId = "collapse-" + email.replace(/[@.]/g, "-");
+                const wrapper = document.getElementById(wrapperId);
+                const header = card.querySelector('.collapse-header');
+
+                // Restore expanded state
+                if (wrapper && header && state.expandedStates && state.expandedStates[wrapperId]) {
+                   wrapper.classList.add('expanded');
+                   header.classList.add('expanded');
+                }
+
                 if (activeModelKey && container) {
                    if (!container.originalOrder) {
                       container.originalOrder = Array.from(container.children);
@@ -2279,12 +2333,14 @@ class AccountsWebviewProvider {
                    c.style.opacity = '1';
                    c.style.pointerEvents = 'auto';
                 });
-             } else if (message.command === 'accountSwitchCancelled') {
-                const btn = document.querySelector('button[onclick*="\\'' + message.email + '\\'"]');
-                if (btn) {
-                   btn.disabled = false;
-                   btn.innerText = btn.dataset.originalText || '${i18n.t('accounts.activate')}';
-                 }
+             } else if (message.command === 'accountActionFinished') {
+                accountActionPending = false;
+                document.querySelectorAll('.account-action').forEach(btn => {
+                  btn.disabled = false;
+                  if (btn.dataset.originalText) {btn.innerText = btn.dataset.originalText; delete btn.dataset.originalText;}
+                  btn.style.opacity = '';
+                  btn.style.cursor = '';
+                });
               }
            });
 

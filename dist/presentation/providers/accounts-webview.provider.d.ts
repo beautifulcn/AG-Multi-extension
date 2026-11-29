@@ -44,12 +44,12 @@ export declare class AccountsWebviewProvider implements vscode.WebviewViewProvid
      *   - When the user clicks the manual refresh button
      *
      * Flow:
-     *   1. Check if the tool's account list is empty → stop
+     *   1. Check if the tool's account list is empty — stop
      *   2. Read the logged-in email from Antigravity's state.vscdb
-     *   3. If no email (logged out) → clear pin, stop
+     *   3. If no email (logged out) — clear pin, stop
      *   4. If email exists, check if it's in the tool's account list
-     *   5. If found → pin it (store in _pinnedActiveEmail)
-     *   6. If not found → clear pin
+     *   5. If found — pin it (store in _pinnedActiveEmail)
+     *   6. If not found — clear pin
      */
     private detectAndPinActiveAccount;
     /**

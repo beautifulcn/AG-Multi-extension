@@ -24,6 +24,8 @@ export interface IAccountRepository {
     setActiveAccount(email: string): Promise<void>;
     /** Store tokens securely */
     storeTokens(email: string, tokens: AccountTokens): Promise<void>;
+    /** A background refresh must not overwrite credentials replaced by a newer login. */
+    storeTokensIfUnchanged(email: string, tokens: AccountTokens, previous: AccountTokens): Promise<boolean>;
     /** Retrieve tokens */
     getTokens(email: string): Promise<AccountTokens | null>;
     /** Get summaries for quick-pick display */

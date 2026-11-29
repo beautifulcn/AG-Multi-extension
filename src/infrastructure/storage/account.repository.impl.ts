@@ -8,12 +8,13 @@
 
 import * as vscode from 'vscode';
 import { IAccountRepository } from '../../core/domain/repositories/account.repository';
-import { Account, AccountCreationData, AccountTokens, AccountSummary } from '../../core/domain/models/account.model';
+import { Account, AccountCreationData, AccountTokens, AccountSummary, AccountPlan, AccountStatus } from '../../core/domain/models/account.model';
 import { DeviceProfile } from '../../core/domain/models/device-profile.model';
 import { STORAGE_KEYS, SECRET_KEYS } from '../../core/constants/app.constants';
 import { Logger } from '../../core/utils/logger';
 
 export class AccountRepositoryImpl implements IAccountRepository {
+  private readonly tokenOperations = new Map<string, Promise<unknown>>();
   constructor(private context: vscode.ExtensionContext) {}
 
   async getAllAccounts(): Promise<Account[]> {
@@ -38,8 +39,8 @@ export class AccountRepositoryImpl implements IAccountRepository {
       name: data.name,
       avatarUrl: data.avatarUrl,
       projectId: data.projectId,
-      plan: 'unknown' as any, // Will be updated later by API
-      status: 'active' as any,
+      plan: AccountPlan.UNKNOWN, // Will be updated later by API
+      status: AccountStatus.ACTIVE,
       balances: {},
       addedAt: new Date().toISOString(),
       isActive: false,
@@ -59,7 +60,8 @@ export class AccountRepositoryImpl implements IAccountRepository {
     await this.storeTokens(data.email, {
       accessToken: data.accessToken,
       refreshToken: data.refreshToken,
-      expiresAt: data.expiresAt
+      expiresAt: data.expiresAt,
+      scopes: data.scopes
     });
 
     Logger.getInstance().info(`Account saved/updated: ${data.email}`);
@@ -72,9 +74,11 @@ export class AccountRepositoryImpl implements IAccountRepository {
     await this.context.globalState.update(STORAGE_KEYS.ACCOUNTS_LIST, filtered);
 
     // Remove tokens securely
-    await this.context.secrets.delete(SECRET_KEYS.REFRESH_TOKEN(email));
-    await this.context.secrets.delete(SECRET_KEYS.ACCESS_TOKEN(email));
-    await this.context.secrets.delete(SECRET_KEYS.METADATA(email));
+    await this.serializeTokens(email, async () => {
+      await this.context.secrets.delete(SECRET_KEYS.REFRESH_TOKEN(email));
+      await this.context.secrets.delete(SECRET_KEYS.ACCESS_TOKEN(email));
+      await this.context.secrets.delete(SECRET_KEYS.METADATA(email));
+    });
     
     Logger.getInstance().info(`Account removed: ${email}`);
   }
@@ -109,26 +113,53 @@ export class AccountRepositoryImpl implements IAccountRepository {
   }
 
   async storeTokens(email: string, tokens: AccountTokens): Promise<void> {
+    await this.serializeTokens(email, () => this.writeTokens(email, tokens));
+  }
+
+  async storeTokensIfUnchanged(email: string, tokens: AccountTokens, previous: AccountTokens): Promise<boolean> {
+    return this.serializeTokens(email, async () => {
+      const current = await this.readTokens(email);
+      if (!current || current.refreshToken !== previous.refreshToken || current.accessToken !== previous.accessToken || current.expiresAt !== previous.expiresAt
+        || JSON.stringify(current.scopes) !== JSON.stringify(previous.scopes)) {return false;}
+      await this.writeTokens(email, tokens);
+      return true;
+    });
+  }
+
+  private async serializeTokens<T>(email: string, operation: () => Promise<T>): Promise<T> {
+    const preceding = this.tokenOperations.get(email) ?? Promise.resolve();
+    const pending = preceding.catch(() => {}).then(operation);
+    this.tokenOperations.set(email, pending);
+    try { return await pending; }
+    finally { if (this.tokenOperations.get(email) === pending) {this.tokenOperations.delete(email);} }
+  }
+
+  private async writeTokens(email: string, tokens: AccountTokens): Promise<void> {
     await this.context.secrets.store(SECRET_KEYS.REFRESH_TOKEN(email), tokens.refreshToken);
     await this.context.secrets.store(SECRET_KEYS.ACCESS_TOKEN(email), tokens.accessToken);
     // Expiration metadata
-    await this.context.secrets.store(SECRET_KEYS.METADATA(email), JSON.stringify({ expiresAt: tokens.expiresAt }));
+    await this.context.secrets.store(SECRET_KEYS.METADATA(email), JSON.stringify({ expiresAt: tokens.expiresAt, scopes: tokens.scopes }));
   }
 
   async getTokens(email: string): Promise<AccountTokens | null> {
+    return this.serializeTokens(email, () => this.readTokens(email));
+  }
+
+  private async readTokens(email: string): Promise<AccountTokens | null> {
     try {
       const refreshToken = await this.context.secrets.get(SECRET_KEYS.REFRESH_TOKEN(email));
       const accessToken = await this.context.secrets.get(SECRET_KEYS.ACCESS_TOKEN(email));
       const metaStr = await this.context.secrets.get(SECRET_KEYS.METADATA(email));
       
-      if (!refreshToken || !accessToken) return null;
+      if (!refreshToken || !accessToken) {return null;}
       
       const meta = metaStr ? JSON.parse(metaStr) : { expiresAt: 0 };
       
       return {
         refreshToken,
         accessToken,
-        expiresAt: meta.expiresAt
+        expiresAt: meta.expiresAt,
+        scopes: Array.isArray(meta.scopes) ? meta.scopes.filter((scope: unknown) => typeof scope === 'string') : undefined
       };
     } catch (e) {
       Logger.getInstance().error(`Failed to retrieve tokens for ${email}`, e);
@@ -144,6 +175,7 @@ export class AccountRepositoryImpl implements IAccountRepository {
       avatarUrl: a.avatarUrl,
       balances: a.balances,
       status: a.status,
+      eligibility: a.eligibility,
       isActive: a.isActive
     }));
   }
@@ -167,7 +199,7 @@ export class AccountRepositoryImpl implements IAccountRepository {
   async getDeviceProfile(email: string): Promise<DeviceProfile | null> {
     try {
       const raw = await this.context.secrets.get(this.deviceProfileKey(email));
-      if (!raw) return null;
+      if (!raw) {return null;}
       return JSON.parse(raw) as DeviceProfile;
     } catch (e) {
       Logger.getInstance().error(`Failed to retrieve device profile for ${email}`, e);

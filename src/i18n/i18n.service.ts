@@ -15,6 +15,8 @@
  */
 
 import { Logger } from '../core/utils/logger';
+import englishTranslations from './locales/en.json';
+import chineseTranslations from './locales/zh-CN.json';
 
 /** Describes a registered locale */
 export interface LocaleInfo {
@@ -196,13 +198,13 @@ export class I18nService {
     // English
     this.registerLocale(
       { code: 'en', name: 'English', dir: 'ltr' },
-      require('./locales/en.json')
+      englishTranslations
     );
 
     // Simplified Chinese
     this.registerLocale(
       { code: 'zh-CN', name: '简体中文', dir: 'ltr' },
-      require('./locales/zh-CN.json')
+      chineseTranslations
     );
   }
 }

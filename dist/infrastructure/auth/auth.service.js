@@ -43,18 +43,29 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AuthService = void 0;
+exports.AuthService = exports.OAuthRefreshError = void 0;
 const vscode = __importStar(require("vscode"));
 const logger_1 = require("../../core/utils/logger");
 const app_constants_1 = require("../../core/constants/app.constants");
 const oauth_server_1 = require("./oauth.server");
 const i18n_service_1 = require("../../i18n/i18n.service");
+const http_utils_1 = require("../../core/network/http.utils");
+class OAuthRefreshError extends Error {
+    oauthError;
+    status;
+    constructor(oauthError, status) {
+        super(`Google token refresh failed (${status}: ${oauthError}).`);
+        this.oauthError = oauthError;
+        this.status = status;
+    }
+}
+exports.OAuthRefreshError = OAuthRefreshError;
 class AuthService {
     /**
      * Initiates the Google OAuth login process.
      * @returns Tokens and User Profile, or throws an error if authentication fails.
      */
-    async login() {
+    async login(loginHint) {
         const server = new oauth_server_1.OAuthServer();
         try {
             // 1. Start the temporary callback server
@@ -70,6 +81,9 @@ class AuthService {
             // Force consent to guarantee we get a refresh_token every time
             authUrl.searchParams.append('prompt', 'consent');
             authUrl.searchParams.append('include_granted_scopes', 'true');
+            if (loginHint) {
+                authUrl.searchParams.append('login_hint', loginHint);
+            }
             // 3. Open the user's default browser
             logger_1.Logger.getInstance().info(`Opening browser for OAuth on port ${port}...`);
             await vscode.env.openExternal(vscode.Uri.parse(authUrl.toString()));
@@ -80,6 +94,9 @@ class AuthService {
             const tokens = await this.exchangeCodeForTokens(code, redirectUri);
             // 6. Fetch basic user info (Email, Name)
             const profile = await this.fetchUserProfile(tokens.accessToken);
+            if (app_constants_1.PERSONAL_EMAIL_DOMAINS.some(domain => profile.email.toLowerCase().endsWith(domain)) && !tokens.scopes.includes(app_constants_1.OAUTH.AICODE_SCOPE)) {
+                throw new Error(i18n_service_1.I18nService.getInstance().t('authService.missingPermissions'));
+            }
             logger_1.Logger.getInstance().info(`Successfully authenticated user: ${profile.email}`);
             return { tokens, profile };
         }
@@ -100,12 +117,13 @@ class AuthService {
             grant_type: 'authorization_code'
         });
         try {
-            const response = await fetch(app_constants_1.OAUTH.TOKEN_URL, {
+            const response = await http_utils_1.HttpUtils.request(app_constants_1.OAUTH.TOKEN_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded'
                 },
-                body: body.toString()
+                body: body.toString(),
+                timeoutMs: 12000
             });
             if (!response.ok) {
                 const errorText = await response.text();
@@ -116,10 +134,14 @@ class AuthService {
                 const i18n = i18n_service_1.I18nService.getInstance();
                 throw new Error(i18n.t('authService.noRefreshToken'));
             }
+            if (typeof data.access_token !== 'string' || !data.access_token || !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
+                throw new Error('Token exchange returned invalid credentials.');
+            }
             return {
                 accessToken: data.access_token,
                 refreshToken: data.refresh_token,
-                expiresIn: data.expires_in
+                expiresIn: data.expires_in,
+                scopes: await this.readGrantedScopes(data.access_token, data.scope)
             };
         }
         catch (error) {
@@ -137,37 +159,70 @@ class AuthService {
             grant_type: 'refresh_token'
         });
         try {
-            const response = await fetch(app_constants_1.OAUTH.TOKEN_URL, {
+            const response = await http_utils_1.HttpUtils.request(app_constants_1.OAUTH.TOKEN_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded'
                 },
-                body: body.toString()
+                body: body.toString(),
+                timeoutMs: 12000
             });
             if (!response.ok) {
-                throw new Error(`Token refresh failed with status: ${response.status}`);
+                let oauthError = 'unknown_error';
+                try {
+                    const data = await response.json();
+                    if (typeof data.error === 'string') {
+                        oauthError = data.error;
+                    }
+                }
+                catch { /* status remains available even if the error body is malformed */ }
+                throw new OAuthRefreshError(oauthError, response.status);
             }
             const data = await response.json();
+            if (typeof data.access_token !== 'string' || !data.access_token || !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
+                throw new Error('Token refresh returned invalid credentials.');
+            }
             return {
                 accessToken: data.access_token,
-                refreshToken: refreshToken, // The refresh token usually doesn't change, but we keep it
-                expiresIn: data.expires_in
+                refreshToken: data.refresh_token || refreshToken,
+                expiresIn: data.expires_in,
+                scopes: await this.readGrantedScopes(data.access_token, data.scope)
             };
         }
         catch (error) {
             logger_1.Logger.getInstance().error('Error refreshing token', error);
+            if (error instanceof OAuthRefreshError) {
+                throw error;
+            }
             throw new Error(`Failed to refresh token: ${error.message}`);
         }
+    }
+    /** Never infer a grant from the requested scopes or from saved account metadata. */
+    async readGrantedScopes(accessToken, scope) {
+        if (typeof scope !== 'string') {
+            const url = new URL(app_constants_1.OAUTH.TOKEN_INFO_URL);
+            url.searchParams.set('access_token', accessToken);
+            const response = await http_utils_1.HttpUtils.request(url.toString(), { timeoutMs: 12000 });
+            if (!response.ok) {
+                throw new Error(`Could not verify Google permissions: ${response.status}`);
+            }
+            scope = (await response.json()).scope;
+            if (typeof scope !== 'string') {
+                throw new Error('Google did not return the granted permissions.');
+            }
+        }
+        return [...new Set(scope.split(/\s+/).filter(Boolean))];
     }
     /**
      * Fetches the user's profile information from Google.
      */
     async fetchUserProfile(accessToken) {
         try {
-            const response = await fetch(app_constants_1.OAUTH.USERINFO_URL, {
+            const response = await http_utils_1.HttpUtils.request(app_constants_1.OAUTH.USERINFO_URL, {
                 headers: {
                     'Authorization': `Bearer ${accessToken}`
-                }
+                },
+                timeoutMs: 12000
             });
             if (!response.ok) {
                 throw new Error(`Profile fetch failed: ${response.status}`);

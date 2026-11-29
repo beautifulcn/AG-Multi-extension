@@ -118,6 +118,14 @@
     "activate": "激活",
     "remove": "移除",
     "reAuthenticate": "重新登录",
+    "completeAuthorization": "补充授权",
+    "verifyAccount": "验证账户",
+    "checkEligibility": "检查可用状态",
+    "verificationRequired": "需验证",
+    "ineligible": "暂不可用",
+    "verificationBanner": "Google 已授予登录权限，但还要求验证此账户的 Antigravity 使用资格。验证完成后检查可用状态，再激活。",
+    "permissionsRequired": "需授权",
+    "permissionsBanner": "已保存此账户的登录信息。激活前还需补充新版 Antigravity 所需权限，完成后即可直接切换。",
     "expiredBanner": "会话已过期。请重新登录以恢复访问。",
     "noAvailableModels": "没有可用模型",
     "preferred": "首选",
@@ -141,7 +149,8 @@
     "switched": "✅ 已切换到 {{email}} ({{amount}} 积分)",
     "tokenExpired": "🔑 {{email}} 令牌已过期。请重新认证。",
     "connectionError": "❌ 无法连接到 {{email}}",
-    "refreshComplete": "✅ 所有余额已刷新"
+    "refreshComplete": "✅ 所有余额已刷新",
+    "refreshFailed": "⚠️ {{count}} 个账户的额度未能完整同步，请稍后重试。"
   },
   "auth": {
     "signingIn": "正在通过 Google 登录...",
@@ -187,6 +196,8 @@
     "sortExplanation": "账户将优先根据此模型的余额进行排序。",
     "loginRequired": "登录账户以启用此选项",
     "activating": "正在激活...",
+    "checkingLogin": "检查登录信息…",
+    "authorizing": "等待授权…",
     "language": "语言",
     "languageAuto": "自动（系统默认）",
     "autoRefreshLabel": "自动刷新余额",
@@ -218,15 +229,28 @@
     "refreshCooldown": "⏳ 请等待 {{seconds}} 秒后再刷新。",
     "accountRemoved": "账户 {{email}} 及其所有数据已成功移除。",
     "switchFailed": "无法切换到账户 {{email}}。请检查错误并重试。",
-    "reAuthSuccess": "✅ {{email}} 的会话已成功恢复。",
+    "reAuthSuccess": "✅ 已更新 {{email}} 的 Google 登录授权，Antigravity 可用状态将在面板显示。",
     "reAuthFailed": "❌ {{email}} 重新认证失败: {{error}}",
-    "reAuthEmailMismatch": "登录的账户 ({{actual}}) 与预期账户 ({{expected}}) 不符。请使用正确的 Google 账户登录。"
+    "reAuthEmailMismatch": "登录的账户 ({{actual}}) 与预期账户 ({{expected}}) 不符。请使用正确的 Google 账户登录。",
+    "checkingSavedLogin": "正在检查 {{email}} 的已保存登录信息…",
+    "permissionsRequired": "{{email}} 的已保存授权缺少新版 Antigravity 所需权限。请点击该账户的“补充授权”，完成后再激活。",
+    "loginCheckFailed": "无法检查 {{email}} 的登录信息，请检查网络连接后重试。{{error}}",
+    "accountVerificationRequired": "{{email}} 的登录授权有效，但 Google 要求进一步验证其 Antigravity 使用资格。请点击“验证账户”，完成后检查可用状态再激活。",
+    "accountNotEligible": "{{email}} 当前无法使用 Antigravity。{{reason}}",
+    "eligibilityUnknown": "尚未确认 {{email}} 的 Antigravity 使用资格。请先在官方界面完成首次登录，然后检查可用状态。",
+    "completeAccountVerification": "请使用 {{email}} 完成 Google 官方账户验证；完成后返回插件，点击“检查可用状态”。",
+    "accountEligibilityReady": "已确认 {{email}} 可使用 Antigravity，现在可以激活。"
   },
   "stateDb": {
     "outdatedAntigravity": "安装的 Antigravity 版本低于 {{minVersion}}，不受支持。\n请将 Antigravity 更新到版本 {{minVersion}} 或更高版本以使用账户切换功能。",
     "dbNotFound": "未找到 Antigravity 数据库。\n请确保您已启动 Antigravity 并至少登录过一次。",
     "injectionFailed": "无法向数据库注入数据: {{error}}\n请尝试关闭所有其他 Antigravity 窗口并重试。",
-    "reloadPrompt": "此窗口将关闭，Antigravity 将使用新账户重新打开。"
+    "reloadPrompt": "所有 Antigravity 窗口将保存文件并退出，随后自动重启。只有重启后确认实际登录账户，才会提示切换成功。",
+    "switchInProgress": "账户切换正在进行，请等待 Antigravity 重启。",
+    "switchScheduled": "正在切换到账户 {{email}}，Antigravity 即将重启…",
+    "switchVerified": "已确认 Antigravity 正在使用账户 {{email}}。",
+    "switchVerificationFailed": "未能确认切换到账户 {{email}}。实际账户：{{actual}}。{{error}}",
+    "permissionsSignOut": "Antigravity 因旧版 Google 授权缺少所需权限而退出登录。请在 AG Multi 中重新登录此账户并接受所需权限，然后再次切换。"
   },
   "oauth": {
     "timeout": "认证超时。请重试。",
@@ -239,16 +263,17 @@
   },
   "authService": {
     "noRefreshToken": "未收到刷新令牌。请重试并接受所有权限。",
-    "noEmail": "未获取到邮箱。请检查权限。"
+    "noEmail": "未获取到邮箱。请检查权限。",
+    "missingPermissions": "Google 未授予 Antigravity 所需的权限。请重新登录并接受全部所需权限后再切换。"
   },
   "extension": {
     "noAccountsToSwitch": "未注册任何账户。请先添加账户。",
     "selectAccountToSwitch": "选择您要切换到的账户"
   },
   "switchPrompt": {
-    "title": "已成功切换到账户 {{email}}",
-    "detail": "编辑器需要重新加载以激活新账户。您想现在重新加载吗？（所有打开的文件将自动保存）",
-    "actionYes": "现在重新加载",
+    "title": "切换到账户 {{email}} 并重启 Antigravity？",
+    "detail": "保存文件并重启后，将验证 Antigravity 实际使用的账户。",
+    "actionYes": "切换并重启",
     "actionNo": "稍后"
   },
   "theme": {

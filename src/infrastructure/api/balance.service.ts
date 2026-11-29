@@ -10,13 +10,32 @@
 import { ApiClient } from '../../core/network/api.client';
 import { API } from '../../core/constants/app.constants';
 import { Logger } from '../../core/utils/logger';
-import { AccountPlan } from '../../core/domain/models/account.model';
+import { AccountBalances, AccountPlan } from '../../core/domain/models/account.model';
+import { ModelCatalogEntry, ModelQuotaResult, UserQuotaSummary, mergeModelQuotas } from './model-quota';
 
 export interface BalanceResult {
-  balances: Record<string, any>;
+  balances: AccountBalances;
   plan: AccountPlan;
   projectId?: string;
   hasError: boolean;
+}
+
+interface CodeAssistCredit {
+  creditType?: string;
+  modelName?: string;
+  modelId?: string;
+  id?: string;
+  name?: string;
+  creditAmount?: string | number;
+  amount?: string | number;
+  remaining?: string | number;
+  credits?: string | number;
+}
+
+interface CodeAssistResponse {
+  paidTier?: { name?: string; availableCredits?: CodeAssistCredit[] };
+  currentTier?: { name?: string };
+  cloudaicompanionProject?: string;
 }
 
 export class BalanceService {
@@ -24,10 +43,11 @@ export class BalanceService {
    * Orchestrates the fetching of credits and plan type for an account.
    * Executes multiple fallback strategies sequentially to guarantee reliability.
    */
-  async getBalanceInfo(accessToken: string): Promise<BalanceResult> {
+  async getBalanceInfo(accessToken: string, projectId?: string): Promise<BalanceResult> {
     const result: BalanceResult = {
       balances: {},
       plan: AccountPlan.UNKNOWN,
+      projectId,
       hasError: false
     };
 
@@ -38,7 +58,7 @@ export class BalanceService {
       
       if (codeAssist) {
         result.plan = this.parsePlanName(codeAssist.planName);
-        result.projectId = codeAssist.projectId;
+        result.projectId = codeAssist.projectId || result.projectId;
         
         if (codeAssist.balances && Object.keys(codeAssist.balances).length > 0) {
           result.balances = codeAssist.balances;
@@ -64,9 +84,10 @@ export class BalanceService {
 
       // Strategy 4: Fetch Available Models (Model percentages)
       Logger.getInstance().debug('Attempting to fetch available models...');
-      const modelBalances = await this.tryFetchAvailableModels(accessToken, result.projectId);
-      if (Object.keys(modelBalances).length > 0) {
-        result.balances = { ...result.balances, ...modelBalances };
+      const modelQuotas = await this.tryFetchAvailableModels(accessToken, result.projectId);
+      result.hasError = modelQuotas.hasError;
+      if (Object.keys(modelQuotas.balances).length > 0) {
+        result.balances = { ...result.balances, ...modelQuotas.balances };
       }
 
       // Final Check
@@ -77,7 +98,7 @@ export class BalanceService {
         Logger.getInstance().info(`Final balances retrieved: ${JSON.stringify(result.balances)}`);
       }
 
-    } catch (error: any) {
+    } catch (error) {
       Logger.getInstance().error('Critical failure in getBalanceInfo', error);
       result.hasError = true;
     }
@@ -89,7 +110,7 @@ export class BalanceService {
 
   private async tryLoadCodeAssist(accessToken: string): Promise<{ balances?: Record<string, number>, planName?: string, projectId?: string } | null> {
     try {
-      const data = await ApiClient.request<any>(API.LOAD_CODE_ASSIST, {
+      const data = await ApiClient.request<CodeAssistResponse>(API.LOAD_CODE_ASSIST, {
         method: 'POST',
         body: { metadata: { ideType: 'ANTIGRAVITY' } },
         accessToken
@@ -114,7 +135,7 @@ export class BalanceService {
   private async tryFallbackLoadCodeAssist(accessToken: string) {
     try {
       // Note the difference in body payload structure for the daily API
-      const data = await ApiClient.request<any>(API.DAILY_LOAD_CODE_ASSIST, {
+      const data = await ApiClient.request<CodeAssistResponse>(API.DAILY_LOAD_CODE_ASSIST, {
         method: 'POST',
         body: {
           metadata: {
@@ -132,32 +153,34 @@ export class BalanceService {
     }
   }
 
-  private async tryFetchAvailableModels(accessToken: string, projectId?: string): Promise<Record<string, any>> {
-    const balances: Record<string, any> = {};
+  private async tryFetchAvailableModels(accessToken: string, projectId?: string): Promise<ModelQuotaResult> {
     const body = projectId ? { project: projectId } : {};
 
     for (const url of API.FETCH_MODELS_URLS) {
       try {
         Logger.getInstance().debug(`Attempting fetchAvailableModels at ${url}...`);
-        const data = await ApiClient.request<any>(url, {
+        const data = await ApiClient.request<{ models?: Record<string, ModelCatalogEntry> }>(url, {
           method: 'POST',
           body,
           accessToken
         });
 
-        if (data && data.models) {
-          for (const [modelId, modelData] of Object.entries<any>(data.models)) {
-            if (modelData.quotaInfo) {
-               const fraction = modelData.quotaInfo.remainingFraction !== undefined ? modelData.quotaInfo.remainingFraction : 0;
-               balances[modelId] = {
-                 value: Math.round(fraction * 100),
-                 resetTime: modelData.quotaInfo.resetTime
-               };
+        if (data?.models && Object.keys(data.models).length > 0) {
+          let summary: UserQuotaSummary | undefined;
+          // Quotas vary by backend. Pair this request with the catalog backend,
+          // rather than accepting a different environment's default 100%.
+          const summaryUrl = new URL(API.QUOTA_SUMMARY_PATH, url).toString();
+          if (projectId) {
+            try {
+              summary = await ApiClient.request<UserQuotaSummary>(summaryUrl, { method: 'POST', body, accessToken });
+            } catch {
+              Logger.getInstance().warn(`Could not fetch shared model quotas from ${summaryUrl}.`);
             }
           }
-          if (Object.keys(balances).length > 0) {
-             Logger.getInstance().info(`Successfully fetched model quotas from ${url}`);
-             return balances;
+          const quotas = mergeModelQuotas(data.models, summary);
+          if (Object.keys(quotas.balances).length > 0 || quotas.hasError) {
+            Logger.getInstance().info(`Fetched model quotas from ${url}; shared quota sync ${quotas.hasError ? 'incomplete' : 'complete'}.`);
+            return quotas;
           }
         }
       } catch (e) {
@@ -165,14 +188,14 @@ export class BalanceService {
       }
     }
     
-    return balances;
+    return { balances: {}, hasError: true };
   }
 
   /**
    * Safely extracts credits, plan name, and project ID from the messy loadCodeAssist JSON response.
    */
-  private parseCodeAssistData(data: any) {
-    if (!data) return null;
+  private parseCodeAssistData(data: CodeAssistResponse | null | undefined) {
+    if (!data) {return null;}
 
     const balances: Record<string, number> = {};
     let planName: string | undefined;
@@ -184,16 +207,16 @@ export class BalanceService {
       
       if (Array.isArray(creditArray) && creditArray.length > 0) {
         // Dynamically extract all available credits
-        creditArray.forEach((c: any) => {
+        creditArray.forEach(c => {
           // Attempt to find a suitable name/key
           const name = (c.creditType || c.modelName || c.modelId || c.id || c.name || 'default').toString().toLowerCase();
           
           // Attempt to find the amount
           let amountStr = c.creditAmount;
-          if (amountStr === undefined) amountStr = c.amount || c.remaining || c.credits;
+          if (amountStr === undefined) {amountStr = c.amount || c.remaining || c.credits;}
           
           // If omitted by Protobuf, it means the value is 0
-          if (amountStr === undefined) amountStr = 0;
+          if (amountStr === undefined) {amountStr = 0;}
           
           const amount = parseInt(amountStr.toString(), 10);
           if (!isNaN(amount)) {
@@ -219,13 +242,13 @@ export class BalanceService {
    * Maps Google's internal string names to our clean Domain Enums.
    */
   private parsePlanName(name?: string): AccountPlan {
-    if (!name) return AccountPlan.UNKNOWN;
+    if (!name) {return AccountPlan.UNKNOWN;}
     
     const lower = name.toLowerCase();
     
-    if (lower.includes('ultra')) return AccountPlan.ULTRA;
-    if (lower.includes('premium')) return AccountPlan.PREMIUM;
-    if (lower.includes('free') || lower.includes('standard')) return AccountPlan.FREE;
+    if (lower.includes('ultra')) {return AccountPlan.ULTRA;}
+    if (lower.includes('premium')) {return AccountPlan.PREMIUM;}
+    if (lower.includes('free') || lower.includes('standard')) {return AccountPlan.FREE;}
     
     return AccountPlan.UNKNOWN;
   }

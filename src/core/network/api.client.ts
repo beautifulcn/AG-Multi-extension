@@ -7,11 +7,12 @@
 
 import { API } from '../constants/app.constants';
 import { Logger } from '../utils/logger';
+import { HttpUtils } from './http.utils';
 
 interface ApiRequestOptions {
   method?: string;
   headers?: Record<string, string>;
-  body?: any;
+  body?: unknown;
   accessToken?: string;
 }
 
@@ -42,17 +43,13 @@ export class ApiClient {
       headers['Authorization'] = `Bearer ${options.accessToken}`;
     }
 
-    const fetchOptions: RequestInit = {
-      method: options.method || 'GET',
-      headers,
-    };
-
-    if (options.body) {
-      fetchOptions.body = JSON.stringify(options.body);
-    }
-
     try {
-      const response = await fetch(url, fetchOptions);
+      const response = await HttpUtils.request(url, {
+        method: options.method || 'GET',
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        timeoutMs: 15000,
+      });
 
       if (!response.ok) {
         throw new Error(`API Error: ${response.status} ${response.statusText}`);
@@ -60,11 +57,11 @@ export class ApiClient {
 
       const text = await response.text();
       // Handle empty responses
-      if (!text) return {} as T;
+      if (!text) {return {} as T;}
       
       return JSON.parse(text) as T;
-    } catch (error: any) {
-      Logger.getInstance().error(`API Request failed for ${url}`, error.message);
+    } catch (error) {
+      Logger.getInstance().error(`API Request failed for ${url}`, error instanceof Error ? error.message : String(error));
       throw error;
     }
   }

@@ -39,10 +39,8 @@ export class OAuthServer {
     }
 
     return new Promise((resolve, reject) => {
-      let timeoutHandle: NodeJS.Timeout;
-
       const cleanup = () => {
-        if (timeoutHandle) clearTimeout(timeoutHandle);
+        clearTimeout(timeoutHandle);
         if (this.server) {
           this.server.close();
           this.server = null;
@@ -50,7 +48,7 @@ export class OAuthServer {
       };
 
       // Set timeout to prevent the server from running indefinitely
-      timeoutHandle = setTimeout(() => {
+      const timeoutHandle = setTimeout(() => {
         cleanup();
         reject(new Error(i18n.t('oauth.timeout')));
       }, timeoutMs);
@@ -99,7 +97,7 @@ export class OAuthServer {
 
       const port = ports[index];
       
-      this.server!.once('error', (err: any) => {
+      this.server!.once('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'EADDRINUSE') {
           Logger.getInstance().warn(`Port ${port} is in use, trying next port...`);
           resolve(this.listenOnAvailablePort(ports, index + 1));

@@ -8,13 +8,15 @@ import * as vscode from 'vscode';
 import { AuthService } from '../../infrastructure/auth/auth.service';
 import { BalanceService } from '../../infrastructure/api/balance.service';
 import { IAccountRepository } from '../../core/domain/repositories/account.repository';
-import { StateDbService } from '../../infrastructure/storage/state-db.service';
-import { AccountStatus } from '../../core/domain/models/account.model';
+import { StateDbService, SwitchStartResult } from '../../infrastructure/storage/state-db.service';
+import { AccountStatus, AccountAuthorizationStatus } from '../../core/domain/models/account.model';
+import { EligibilityService } from '../../infrastructure/api/eligibility.service';
 export declare class AccountService {
     private authService;
     private balanceService;
     private accountRepo;
     private stateDbService;
+    private eligibilityService;
     private _onAccountsChanged;
     readonly onAccountsChanged: vscode.Event<void>;
     /** Manually fire the accounts changed event (e.g. after import) */
@@ -25,7 +27,11 @@ export declare class AccountService {
     private static readonly REFRESH_COOLDOWN_MS;
     /** Whether a refresh is currently in progress */
     private _isRefreshing;
-    constructor(authService: AuthService, balanceService: BalanceService, accountRepo: IAccountRepository, stateDbService: StateDbService);
+    private _isSwitching;
+    private _isAuthorizing;
+    private _checkingAuthorizations?;
+    private readonly verificationUrls;
+    constructor(authService: AuthService, balanceService: BalanceService, accountRepo: IAccountRepository, stateDbService: StateDbService, eligibilityService?: EligibilityService);
     /**
      * Workflow: Add a new Google account
      * Authenticates, fetches initial balance (fails gracefully), and saves locally.
@@ -33,9 +39,17 @@ export declare class AccountService {
     addAccountWorkflow(): Promise<void>;
     /**
      * Workflow: Switch active account
-     * Validates/refreshes token, injects into SQLite, and marks active.
+     * Verifies identity and permissions, upgrades older grants, then schedules a restart.
      */
-    switchAccountWorkflow(email: string): Promise<void>;
+    switchAccountWorkflow(email: string, requireConfirmation?: boolean): Promise<SwitchStartResult>;
+    private prepareAccountSwitch;
+    getAccountAuthorizationStatus(email: string): Promise<AccountAuthorizationStatus>;
+    private checkEligibility;
+    verifyAccountEligibilityWorkflow(email: string, openBrowser?: boolean): Promise<void>;
+    /** Check legacy saved grants silently; checking never starts browser authentication. */
+    checkSavedAuthorizations(force?: boolean): Promise<void>;
+    private checkUnknownAuthorizations;
+    verifyAccountSwitchOnStartup(): Promise<void>;
     /**
      * Get the currently active account email directly from Antigravity's state database.
      * Does NOT rely on the tool's local database.

@@ -62,8 +62,8 @@ function compareVersions(a: string, b: string): number {
   for (let i = 0; i < maxLen; i++) {
     const numA = partsA[i] || 0;
     const numB = partsB[i] || 0;
-    if (numA > numB) return 1;
-    if (numA < numB) return -1;
+    if (numA > numB) {return 1;}
+    if (numA < numB) {return -1;}
   }
   return 0;
 }
@@ -80,6 +80,12 @@ function detectVersionWindows(): AntigravityVersion | null {
     path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe'),
     path.join(process.env.PROGRAMFILES || '', 'Antigravity', 'Antigravity.exe'),
   ];
+
+  for (const drive of ['C:', 'D:', 'E:', 'F:']) {
+    possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity IDE', 'Antigravity IDE.exe'));
+    possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity IDE', 'Antigravity.exe'));
+    possiblePaths.push(path.join(drive, 'Program Files', 'Antigravity', 'Antigravity.exe'));
+  }
 
   for (const exePath of possiblePaths) {
     if (fs.existsSync(exePath)) {

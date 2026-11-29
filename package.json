@@ -2,7 +2,7 @@
   "name": "ag-multi",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "3.0.0",
+  "version": "3.0.5",
   "publisher": "freestar",
   "repository": {
     "type": "git",
@@ -45,6 +45,11 @@
   "icon": "resources/icons/icon.png",
   "contributes": {
     "commands": [
+      {
+        "command": "ag-multi.checkAuthorizations",
+        "title": "%command.checkAuthorizations%",
+        "category": "AG Multi"
+      },
       {
         "command": "ag-multi.openPanel",
         "title": "%command.openPanel%",
@@ -153,9 +158,10 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run build",
-    "build": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:sql.js --format=cjs --platform=node --minify",
-    "watch": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --external:sql.js --format=cjs --platform=node --sourcemap --watch",
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
     "compile": "tsc -p ./",
+    "test": "npm run compile && npm run build && node --test tests/*.test.cjs",
     "lint": "eslint src --ext ts",
     "package": "npx -y @vscode/vsce package",
     "package:win": "npx -y @vscode/vsce package --target win32-x64",
@@ -166,6 +172,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
+    "@types/sql.js": "^1.4.11",
     "@types/vscode": "^1.85.0",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
     "@typescript-eslint/parser": "^7.0.0",

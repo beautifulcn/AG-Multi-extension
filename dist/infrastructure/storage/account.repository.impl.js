@@ -12,6 +12,7 @@ const app_constants_1 = require("../../core/constants/app.constants");
 const logger_1 = require("../../core/utils/logger");
 class AccountRepositoryImpl {
     context;
+    tokenOperations = new Map();
     constructor(context) {
         this.context = context;
     }
@@ -52,7 +53,8 @@ class AccountRepositoryImpl {
         await this.storeTokens(data.email, {
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
-            expiresAt: data.expiresAt
+            expiresAt: data.expiresAt,
+            scopes: data.scopes
         });
         logger_1.Logger.getInstance().info(`Account saved/updated: ${data.email}`);
         return newAccount;
@@ -62,9 +64,11 @@ class AccountRepositoryImpl {
         const filtered = accounts.filter(a => a.email !== email);
         await this.context.globalState.update(app_constants_1.STORAGE_KEYS.ACCOUNTS_LIST, filtered);
         // Remove tokens securely
-        await this.context.secrets.delete(app_constants_1.SECRET_KEYS.REFRESH_TOKEN(email));
-        await this.context.secrets.delete(app_constants_1.SECRET_KEYS.ACCESS_TOKEN(email));
-        await this.context.secrets.delete(app_constants_1.SECRET_KEYS.METADATA(email));
+        await this.serializeTokens(email, async () => {
+            await this.context.secrets.delete(app_constants_1.SECRET_KEYS.REFRESH_TOKEN(email));
+            await this.context.secrets.delete(app_constants_1.SECRET_KEYS.ACCESS_TOKEN(email));
+            await this.context.secrets.delete(app_constants_1.SECRET_KEYS.METADATA(email));
+        });
         logger_1.Logger.getInstance().info(`Account removed: ${email}`);
     }
     async updateAccount(email, updates) {
@@ -90,12 +94,42 @@ class AccountRepositoryImpl {
         logger_1.Logger.getInstance().info(`Active account set to: ${email}`);
     }
     async storeTokens(email, tokens) {
+        await this.serializeTokens(email, () => this.writeTokens(email, tokens));
+    }
+    async storeTokensIfUnchanged(email, tokens, previous) {
+        return this.serializeTokens(email, async () => {
+            const current = await this.readTokens(email);
+            if (!current || current.refreshToken !== previous.refreshToken || current.accessToken !== previous.accessToken || current.expiresAt !== previous.expiresAt
+                || JSON.stringify(current.scopes) !== JSON.stringify(previous.scopes)) {
+                return false;
+            }
+            await this.writeTokens(email, tokens);
+            return true;
+        });
+    }
+    async serializeTokens(email, operation) {
+        const preceding = this.tokenOperations.get(email) ?? Promise.resolve();
+        const pending = preceding.catch(() => { }).then(operation);
+        this.tokenOperations.set(email, pending);
+        try {
+            return await pending;
+        }
+        finally {
+            if (this.tokenOperations.get(email) === pending) {
+                this.tokenOperations.delete(email);
+            }
+        }
+    }
+    async writeTokens(email, tokens) {
         await this.context.secrets.store(app_constants_1.SECRET_KEYS.REFRESH_TOKEN(email), tokens.refreshToken);
         await this.context.secrets.store(app_constants_1.SECRET_KEYS.ACCESS_TOKEN(email), tokens.accessToken);
         // Expiration metadata
-        await this.context.secrets.store(app_constants_1.SECRET_KEYS.METADATA(email), JSON.stringify({ expiresAt: tokens.expiresAt }));
+        await this.context.secrets.store(app_constants_1.SECRET_KEYS.METADATA(email), JSON.stringify({ expiresAt: tokens.expiresAt, scopes: tokens.scopes }));
     }
     async getTokens(email) {
+        return this.serializeTokens(email, () => this.readTokens(email));
+    }
+    async readTokens(email) {
         try {
             const refreshToken = await this.context.secrets.get(app_constants_1.SECRET_KEYS.REFRESH_TOKEN(email));
             const accessToken = await this.context.secrets.get(app_constants_1.SECRET_KEYS.ACCESS_TOKEN(email));
@@ -106,7 +140,8 @@ class AccountRepositoryImpl {
             return {
                 refreshToken,
                 accessToken,
-                expiresAt: meta.expiresAt
+                expiresAt: meta.expiresAt,
+                scopes: Array.isArray(meta.scopes) ? meta.scopes.filter((scope) => typeof scope === 'string') : undefined
             };
         }
         catch (e) {
@@ -122,6 +157,7 @@ class AccountRepositoryImpl {
             avatarUrl: a.avatarUrl,
             balances: a.balances,
             status: a.status,
+            eligibility: a.eligibility,
             isActive: a.isActive
         }));
     }

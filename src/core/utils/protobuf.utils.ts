@@ -6,7 +6,68 @@
  * specifically tailored for injecting tokens into state.vscdb.
  */
 
+import { PERSONAL_EMAIL_DOMAINS } from '../constants/app.constants';
+
 export class ProtobufUtils {
+  /** Decode fields with explicit bounds checks; unknown fields are preserved. */
+  static decodeFields(data: Uint8Array): Array<{ number: number; wireType: number; value: Uint8Array | bigint }> {
+    let offset = 0;
+    const varint = (): bigint => {
+      let result = 0n;
+      for (let shift = 0n; shift < 70n; shift += 7n) {
+        if (offset >= data.length) {throw new Error('Truncated protobuf varint.');}
+        const byte = data[offset++];
+        result |= BigInt(byte & 127) << shift;
+        if (byte < 128) {return result;}
+      }
+      throw new Error('Invalid protobuf varint.');
+    };
+    const fields: Array<{ number: number; wireType: number; value: Uint8Array | bigint }> = [];
+    while (offset < data.length) {
+      const tag = Number(varint());
+      const number = tag >>> 3;
+      const wireType = tag & 7;
+      if (!number) {throw new Error('Invalid protobuf field.');}
+      if (wireType === 0) { fields.push({ number, wireType, value: varint() }); continue; }
+      const length = wireType === 2 ? Number(varint()) : wireType === 1 ? 8 : wireType === 5 ? 4 : -1;
+      if (length < 0 || !Number.isSafeInteger(length) || length > data.length - offset) {throw new Error('Invalid protobuf field length.');}
+      fields.push({ number, wireType, value: data.subarray(offset, offset + length) });
+      offset += length;
+    }
+    return fields;
+  }
+
+  static getBytesField(data: Uint8Array, number: number): Uint8Array | undefined {
+    return this.decodeFields(data).find(field => field.number === number && field.wireType === 2)?.value as Uint8Array | undefined;
+  }
+
+  static getUnifiedValue(base64: string, sentinel: string): string | undefined {
+    for (const entry of this.decodeFields(Buffer.from(base64, 'base64'))) {
+      if (entry.number !== 1 || entry.wireType !== 2) {continue;}
+      const data = entry.value as Uint8Array;
+      const key = this.getBytesField(data, 1);
+      if (!key || Buffer.from(key).toString('utf8') !== sentinel) {continue;}
+      const row = this.getBytesField(data, 2);
+      const value = row && this.getBytesField(row, 1);
+      return value ? Buffer.from(value).toString('utf8') : undefined;
+    }
+    return undefined;
+  }
+
+  static extractUserStatusEmail(base64: string): string | null {
+    try {
+      const value = this.getUnifiedValue(base64, 'userStatusSentinelKey');
+      if (!value) {return null;}
+      const status = Buffer.from(value, 'base64');
+      for (const number of [7, 3]) {
+        const field = this.getBytesField(status, number);
+        const email = field ? Buffer.from(field).toString('utf8').trim() : '';
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {return email;}
+      }
+      return null;
+    } catch { return null; }
+  }
+
   // --- Array Merge ---
   private static concatBytes(...parts: Uint8Array[]): Uint8Array {
     const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
@@ -81,9 +142,8 @@ export class ProtobufUtils {
   ): Uint8Array {
     // Auto-correction: personal emails should never have is_gcp_tos = true
     if (isGcpTos && email) {
-      const { PERSONAL_EMAIL_DOMAINS } = require('../../core/constants/app.constants');
       const lowerEmail = email.toLowerCase();
-      const isPersonal = PERSONAL_EMAIL_DOMAINS.some((domain: string) => lowerEmail.endsWith(domain));
+      const isPersonal = PERSONAL_EMAIL_DOMAINS.some(domain => lowerEmail.endsWith(domain));
       if (isPersonal) {
         isGcpTos = false;
       }
@@ -156,8 +216,9 @@ export class ProtobufUtils {
   /**
    * Convenience method to build the final OAuthToken Topic for state.vscdb.
    *
-   * Matches the reference app structure:
-   * A single unified state entry with 'oauthTokenInfoSentinelKey' containing the Protobuf OAuthInfo.
+   * Antigravity IDE 2.x requires BOTH:
+   * 1. oauthTokenInfoSentinelKey (Protobuf OAuthInfo payload)
+   * 2. authStateWithContextSentinelKey (JSON auth state: { state: "signedIn", context: ... })
    */
   static createUnifiedOAuthToken(
     accessToken: string,
@@ -166,22 +227,67 @@ export class ProtobufUtils {
     isGcpTos = false,
     idToken?: string,
     email?: string,
+    projectId?: string,
   ): string {
     // 1. Build the OAuthInfo protobuf (actual tokens)
     const oauthInfo = this.createOAuthInfo(accessToken, refreshToken, expirySeconds, isGcpTos, idToken, email);
+    const oauthInfoBase64 = Buffer.from(oauthInfo).toString('base64');
     
-    // 2. Create the unified state entry
-    return this.createUnifiedStateEntry('oauthTokenInfoSentinelKey', oauthInfo);
+    // 2. Build authStateWithContext JSON payload required by Antigravity 2.x
+    const authStatePayload = JSON.stringify({
+      state: 'signedIn',
+      context: {
+        project: projectId || '',
+        showProjectError: false,
+        errorMessage: '',
+        ineligibleMessage: '',
+        verificationUrl: '',
+        isGcpTos: isGcpTos,
+        browserOpenFailed: false,
+        appealUrl: '',
+        appealLinkText: '',
+      },
+    });
+
+    // 3. Compose multi-entry Topic
+    return this.createMultiEntryTopic([
+      { sentinelKey: 'oauthTokenInfoSentinelKey', value: oauthInfoBase64 },
+      { sentinelKey: 'authStateWithContextSentinelKey', value: authStatePayload },
+    ]);
   }
 
   /**
-   * Builds the minimal UserStatus payload for state.vscdb.
+   * Builds the UserStatus payload for state.vscdb according to Antigravity 2.x schema:
+   * Field 2 (varint): disable_telemetry / status flag = 1
+   * Field 3 (string): displayName (fallback to email)
+   * Field 7 (string): email
+   * Field 31 (varint): has_used_antigravity = 1 (true)
+   * Field 34 (varint): accepted_latest_terms_of_service = 1 (true)
+   * Field 38 (string): profile_picture_url (optional)
+   */
+  static createUserStatusPayload(
+    email: string,
+    displayName?: string,
+    avatarUrl?: string
+  ): Uint8Array {
+    const fields: Uint8Array[] = [
+      this.encodeVarintField(2, 1),
+      this.encodeStringField(3, displayName || email),
+      this.encodeStringField(7, email),
+      this.encodeVarintField(31, 1),  // has_used_antigravity = true
+      this.encodeVarintField(34, 1),  // accepted_latest_terms_of_service = true
+    ];
+    if (avatarUrl) {
+      fields.push(this.encodeStringField(38, avatarUrl));
+    }
+    return this.concatBytes(...fields);
+  }
+
+  /**
+   * Builds the minimal UserStatus payload for state.vscdb (legacy fallback).
    */
   static createMinimalUserStatusPayload(email: string): Uint8Array {
-    return this.concatBytes(
-      this.encodeStringField(3, email),
-      this.encodeStringField(7, email)
-    );
+    return this.createUserStatusPayload(email);
   }
 
   /**

@@ -47,6 +47,13 @@ export interface Account {
     isActive: boolean;
     /** Whether a device profile has been generated for this account */
     hasDeviceProfile: boolean;
+    /** Last service eligibility check, independently of Google OAuth authorization. */
+    eligibility?: {
+        status: 'eligible' | 'verificationRequired' | 'ineligible' | 'unknown';
+        reasonCode?: string;
+        reason?: string;
+        checkedAt: string;
+    };
 }
 /** Minimal data needed to create a new account after OAuth */
 export interface AccountCreationData {
@@ -57,6 +64,7 @@ export interface AccountCreationData {
     accessToken: string;
     refreshToken: string;
     expiresAt: number;
+    scopes?: string[];
     /** GCP Terms of Service acceptance flag (auto-corrected based on email domain) */
     isGcpTos?: boolean;
 }
@@ -65,7 +73,10 @@ export interface AccountTokens {
     accessToken: string;
     refreshToken: string;
     expiresAt: number;
+    /** Scopes actually granted by Google; absent on accounts saved by older versions. */
+    scopes?: string[];
 }
+export type AccountAuthorizationStatus = 'ready' | 'needsPermissions' | 'needsLogin' | 'unknown';
 /** Summary for quick-pick / status bar display */
 export interface AccountSummary {
     email: string;
@@ -74,5 +85,6 @@ export interface AccountSummary {
     balances?: Record<string, any>;
     status: AccountStatus;
     isActive: boolean;
+    eligibility?: Account['eligibility'];
 }
 //# sourceMappingURL=account.model.d.ts.map

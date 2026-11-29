@@ -7,13 +7,14 @@
  */
 
 import * as vscode from 'vscode';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { IAccountRepository } from '../../core/domain/repositories/account.repository';
 import { AccountService } from '../../features/accounts/account.service';
 import { I18nService } from '../../i18n/i18n.service';
 import { Logger } from '../../core/utils/logger';
-import { Account, AccountTokens, AccountStatus } from '../../core/domain/models/account.model';
+import { Account, AccountBalances, AccountTokens, AccountStatus } from '../../core/domain/models/account.model';
 import { DeviceProfile } from '../../core/domain/models/device-profile.model';
 import { CryptoUtils } from '../../core/utils/crypto.utils';
 import { ExtensionConfig } from '../../core/config/extension.config';
@@ -79,10 +80,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
   public resolveWebviewView(
     webviewView: vscode.WebviewView,
-    context: vscode.WebviewViewResolveContext,
+    _context: vscode.WebviewViewResolveContext,
     _token: vscode.CancellationToken,
   ) {
-    const i18n = I18nService.getInstance();
     this._view = webviewView;
 
     webviewView.webview.options = {
@@ -98,16 +98,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           break;
         case 'switchAccount':
           if (message.email) {
-            const confirm = await vscode.window.showWarningMessage(
-              i18n.t('accounts.confirmSwitch', { email: message.email }),
-              { modal: true },
-              i18n.t('common.yes')
-            );
-            if (confirm === i18n.t('common.yes')) {
-              await this.accountService.switchAccountWorkflow(message.email);
-            } else {
-              this._view?.webview.postMessage({ command: 'accountSwitchCancelled', email: message.email });
-            }
+            let scheduled = false;
+            try { scheduled = await this.accountService.switchAccountWorkflow(message.email, true) === 'scheduled'; }
+            finally { if (!scheduled) {this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email });} }
           }
           break;
         case 'deleteAccount':
@@ -117,7 +110,15 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           break;
         case 'reAuthenticate':
           if (message.email) {
-            await this.accountService.reAuthenticateWorkflow(message.email);
+            try { await this.accountService.reAuthenticateWorkflow(message.email); }
+            finally { this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email }); }
+          }
+          break;
+        case 'verifyEligibility':
+        case 'checkEligibility':
+          if (message.email) {
+            try { await this.accountService.verifyAccountEligibilityWorkflow(message.email, message.command === 'verifyEligibility'); }
+            finally { this._view?.webview.postMessage({ command: 'accountActionFinished', email: message.email }); }
           }
           break;
         case 'refreshAccounts':
@@ -189,7 +190,9 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     // Step 3: Conditionally trigger balance refresh based on settings
     this.detectAndPinActiveAccount().then(() => this.refresh()).then(async () => {
       const accounts = await this.accountRepo.getAllAccounts();
-      if (accounts.length === 0) return;
+      if (accounts.length === 0) {return;}
+
+      await this.accountService.checkSavedAuthorizations();
 
       const config = ExtensionConfig.getInstance();
 
@@ -325,7 +328,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           currentIndex++;
           this._view?.webview.postMessage({ command: 'accountRefreshStart', email, currentIndex, totalAccounts });
         },
-        onAccountDone: (email: string, updatedBalances?: Record<string, any>, updatedStatus?: string) => {
+        onAccountDone: (email: string, updatedBalances?: AccountBalances, updatedStatus?: AccountStatus) => {
           this._view?.webview.postMessage({ command: 'accountRefreshDone', email, balances: updatedBalances, status: updatedStatus });
         },
         onComplete: () => {
@@ -348,18 +351,18 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    * Only runs if more than 5 minutes have passed since that account's last refresh.
    */
   private async handleActiveAccountRefresh(): Promise<void> {
-    if (!this._pinnedActiveEmail) return;
+    if (!this._pinnedActiveEmail) {return;}
 
     // Find the actual email (preserving original case) from the account list
     const accounts = await this.accountRepo.getAllAccounts();
     const activeAccount = accounts.find(a => a.email.toLowerCase() === this._pinnedActiveEmail);
-    if (!activeAccount) return;
+    if (!activeAccount) {return;}
 
     // Check if 5 minutes have passed since this account's last refresh
     const fiveMinMs = 5 * 60 * 1000;
     if (activeAccount.lastRefreshedAt) {
       const lastRefreshed = new Date(activeAccount.lastRefreshedAt).getTime();
-      if (Date.now() - lastRefreshed <= fiveMinMs) return;
+      if (Date.now() - lastRefreshed <= fiveMinMs) {return;}
     }
 
     // Show progress banner for single account refresh
@@ -370,7 +373,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
       onStart: (email: string) => {
         this._view?.webview.postMessage({ command: 'accountRefreshStart', email, currentIndex: 1, totalAccounts: 1 });
       },
-      onDone: (email: string, updatedBalances?: Record<string, any>, updatedStatus?: string) => {
+      onDone: (email: string, updatedBalances?: AccountBalances, updatedStatus?: AccountStatus) => {
         this._view?.webview.postMessage({ command: 'accountRefreshDone', email, balances: updatedBalances, status: updatedStatus });
       }
     });
@@ -400,8 +403,8 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     const effectivePreferred = preferredModel || '';
 
     accounts.sort((a, b) => {
-      if (a.isActive && !b.isActive) return -1;
-      if (!a.isActive && b.isActive) return 1;
+      if (a.isActive && !b.isActive) {return -1;}
+      if (!a.isActive && b.isActive) {return 1;}
       if (effectivePreferred) {
         const aVal = this.getModelBalanceValue(a.balances, effectivePreferred);
         const bVal = this.getModelBalanceValue(b.balances, effectivePreferred);
@@ -438,7 +441,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         }
       });
 
-      if (!password) return; // User cancelled
+      if (!password) {return;} // User cancelled
 
       // ── Step 2: Confirm password ──
       const confirmPassword = await vscode.window.showInputBox({
@@ -508,17 +511,16 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
       this._view?.webview.postMessage({ command: 'hideLoading' });
 
-      if (!saveUri) return; // User cancelled
+      if (!saveUri) {return;} // User cancelled
 
-      const fs = require('fs');
       fs.writeFileSync(saveUri.fsPath, JSON.stringify(envelope), 'utf-8');
 
       logger.info(`Exported ${exportedAccounts.length} accounts (encrypted) to ${saveUri.fsPath}`);
       vscode.window.showInformationMessage(i18n.t('accounts.exportSuccess', { count: exportedAccounts.length }));
-    } catch (error: any) {
+    } catch (error) {
       this._view?.webview.postMessage({ command: 'hideLoading' });
       logger.error('Export failed', error);
-      vscode.window.showErrorMessage(i18n.t('accounts.exportFailed', { error: error.message }));
+      vscode.window.showErrorMessage(i18n.t('accounts.exportFailed', { error: error instanceof Error ? error.message : String(error) }));
     }
   }
 
@@ -534,11 +536,10 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         title: i18n.t('accounts.selectBackup'),
       });
 
-      if (!fileUris || fileUris.length === 0) return;
+      if (!fileUris || fileUris.length === 0) {return;}
 
       this._view?.webview.postMessage({ command: 'showLoading', text: i18n.t('accounts.verifyingFile') });
 
-      const fs = require('fs');
       const rawContent = fs.readFileSync(fileUris[0].fsPath, 'utf-8');
 
       // ── Detect format and decode ──
@@ -572,9 +573,8 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         } else if (parsed._format === 'ag-multi-backup' && parsed._version === 1) {
           // ── v1 Legacy unencrypted (already parsed as JSON) ──
           vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
-          payload = parsed as ExportPayload;
           // Override version for internal consistency
-          (payload as any)._version = 2;
+          payload = { ...(parsed as LegacyExportPayload), _version: 2 };
         } else if (parsed._format === 'ag-multi-backup') {
           // Support old format import
           if (parsed._version === 2 && parsed.encrypted) {
@@ -606,7 +606,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
 
           if ((legacyPayload._format === 'ag-multi-backup' || legacyPayload._format === 'ag-multi-backup') && legacyPayload._version === 1) {
             vscode.window.showWarningMessage(i18n.t('accounts.legacyFormatWarning'));
-            payload = legacyPayload as unknown as ExportPayload;
+            payload = { ...legacyPayload, _version: 2 };
           } else {
             this._view?.webview.postMessage({ command: 'hideLoading' });
             vscode.window.showErrorMessage(i18n.t('accounts.invalidFile'));
@@ -670,6 +670,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           accessToken: entry.tokens.accessToken,
           refreshToken: entry.tokens.refreshToken,
           expiresAt: entry.tokens.expiresAt,
+          scopes: entry.tokens.scopes,
         });
 
         // Restore balances and other metadata
@@ -709,10 +710,10 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         this.accountService.refreshBalancesWorkflow(false).catch(() => {});
       }
 
-    } catch (error: any) {
+    } catch (error) {
       this._view?.webview.postMessage({ command: 'hideLoading' });
       logger.error('Import failed', error);
-      vscode.window.showErrorMessage(i18n.t('accounts.importFailed', { error: error.message }));
+      vscode.window.showErrorMessage(i18n.t('accounts.importFailed', { error: error instanceof Error ? error.message : String(error) }));
     }
   }
 
@@ -772,6 +773,8 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     const configAutoRefresh = vscode.workspace.getConfiguration('agMulti').get<boolean>('autoRefreshEnabled', true);
     const configRefreshInterval = vscode.workspace.getConfiguration('agMulti').get<number>('refreshIntervalMinutes', 15);
     const accounts = await this.accountRepo.getAccountSummaries();
+    const authorizations = new Map(await Promise.all(accounts.map(async account =>
+      [account.email, await this.accountService.getAccountAuthorizationStatus(account.email)] as const)));
 
     // ── Resolve Branded Assets ──
     const brandLogoUri = webview.asWebviewUri(
@@ -812,8 +815,8 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     // ── Sort accounts ──
     // Active account always first (overrides all rules), then by preferred model balance
     accounts.sort((a, b) => {
-      if (a.isActive && !b.isActive) return -1;
-      if (!a.isActive && b.isActive) return 1;
+      if (a.isActive && !b.isActive) {return -1;}
+      if (!a.isActive && b.isActive) {return 1;}
       if (effectivePreferred) {
         const aVal = this.getModelBalanceValue(a.balances, effectivePreferred);
         const bVal = this.getModelBalanceValue(b.balances, effectivePreferred);
@@ -823,10 +826,10 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     });
 
     const formatTime = (resetTimeStr?: string) => {
-       if (!resetTimeStr) return i18n.t('webview.unspecified');
+       if (!resetTimeStr) {return i18n.t('webview.unspecified');}
        const date = new Date(resetTimeStr);
        const diffMs = date.getTime() - Date.now();
-       if (diffMs <= 0) return i18n.t('webview.availableNow');
+       if (diffMs <= 0) {return i18n.t('webview.availableNow');}
        
        const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
        const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
@@ -846,15 +849,15 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     // Generate HTML for each account card
     const accountCardsHtml = accounts.length > 0 ? accounts.map(acc => {
       // Process balances according to display rules
-      let processedModels: Array<{ key: string, value: number, resetTime?: string }> = [];
-      let creditBalances: Array<{ key: string, value: number }> = [];
+      const processedModels: Array<{ key: string, value: number, resetTime?: string }> = [];
+      const creditBalances: Array<{ key: string, value: number }> = [];
       
       if (acc.balances) {
         // ── Phase 0: Collect all model entries, separate credits from models ──
         const allModelEntries: Array<{ key: string, lowerKey: string, value: number, resetTime?: string }> = [];
 
         for (const [k, rawV] of Object.entries(acc.balances)) {
-          if (!k) continue;
+          if (!k) {continue;}
           const lowerKey = k.toLowerCase();
           
           let value: number;
@@ -901,7 +904,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
         // Any model whose base key ends with "lite" is removed (no conditions needed)
         const afterLiteFilter = new Map<string, { key: string, value: number, resetTime?: string }>();
         for (const [baseKey, model] of baseKeyMap) {
-          if (baseKey.match(/[-_\s]?lite$/i)) continue; // Skip all lite variants
+          if (baseKey.match(/[-_\s]?lite$/i)) {continue;} // Skip all lite variants
           afterLiteFilter.set(baseKey, model);
         }
 
@@ -919,20 +922,20 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
          const timeA = a.resetTime ? new Date(a.resetTime).getTime() : 0;
          const timeB = b.resetTime ? new Date(b.resetTime).getTime() : 0;
          
-         if (aCritical && !bCritical) return 1; // b is better (>= 20%), put a lower
-         if (!aCritical && bCritical) return -1;
+         if (aCritical && !bCritical) {return 1;} // b is better (>= 20%), put a lower
+         if (!aCritical && bCritical) {return -1;}
          
          if (aCritical && bCritical) {
             // both < 20%, sort by reset time (shortest first)
-            if (timeA && timeB && timeA !== timeB) return timeA - timeB;
+            if (timeA && timeB && timeA !== timeB) {return timeA - timeB;}
             return a.value - b.value; // tie breaker
          }
          
          // both >= 20%, sort by value descending
-         if (a.value !== b.value) return b.value - a.value;
+         if (a.value !== b.value) {return b.value - a.value;}
          
          // equal value, sort by reset time (shortest first)
-         if (timeA && timeB) return timeA - timeB;
+         if (timeA && timeB) {return timeA - timeB;}
          return 0;
       });
 
@@ -1014,12 +1017,17 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
          `;
       }
 
-      const isExpired = acc.status === AccountStatus.TOKEN_EXPIRED;
+      const isExpired = acc.status === AccountStatus.TOKEN_EXPIRED || authorizations.get(acc.email) === 'needsLogin';
+      const needsPermissions = authorizations.get(acc.email) === 'needsPermissions';
+      const needsVerification = acc.eligibility?.status === 'verificationRequired';
+      const unavailable = acc.eligibility?.status === 'ineligible' || acc.eligibility?.status === 'unknown';
       const activeBadge = acc.isActive
         ? `<div class="badge active-badge">${i18n.t('accounts.active')}</div>`
         : isExpired
           ? `<div class="badge expired-badge">${i18n.t('accounts.expired')}</div>`
-          : '';
+          : needsPermissions ? `<div class="badge expired-badge">${i18n.t('accounts.permissionsRequired')}</div>`
+          : needsVerification ? `<div class="badge expired-badge">${i18n.t('accounts.verificationRequired')}</div>`
+          : unavailable ? `<div class="badge expired-badge">${i18n.t('accounts.ineligible')}</div>` : '';
 
       // For expired accounts, show a warning banner instead of models
       const expiredBannerHtml = isExpired ? `
@@ -1028,9 +1036,17 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           <span class="expired-banner-text">${i18n.t('accounts.expiredBanner')}</span>
         </div>
       ` : '';
+      const permissionsBannerHtml = needsPermissions ? `
+        <div class="expired-banner"><span class="expired-banner-text">${i18n.t('accounts.permissionsBanner')}</span></div>
+      ` : '';
+      const verificationBannerHtml = needsVerification ? `
+        <div class="expired-banner"><span class="expired-banner-text">${i18n.t('accounts.verificationBanner')}</span></div>
+      ` : '';
 
       // Build card body: models section only for non-expired accounts
       const cardBody = isExpired ? expiredBannerHtml : `
+          ${permissionsBannerHtml}
+          ${verificationBannerHtml}
           ${creditsHtml}
           
           <div class="models-section">
@@ -1045,17 +1061,19 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
           </div>
       `;
 
-      // Build card actions: re-authenticate for expired, activate for normal
+      // Browser authentication is an explicit action, separate from activation.
       let actionsHtml = '';
-      if (isExpired) {
+      if (isExpired || needsPermissions) {
         actionsHtml = `
-          <button class="btn btn-warning" onclick="sendMessage('reAuthenticate', '${acc.email}')">${i18n.t('accounts.reAuthenticate')}</button>
-          <button class="btn btn-danger" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
+          <button class="btn btn-warning account-action" onclick="handleReAuthenticate(this, '${acc.email}')">${i18n.t(needsPermissions ? 'accounts.completeAuthorization' : 'accounts.reAuthenticate')}</button>
+          <button class="btn btn-danger account-action" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
         `;
       } else {
         actionsHtml = `
-          ${!acc.isActive ? `<button class="btn btn-primary" onclick="handleSwitchAccount(this, '${acc.email}')">${i18n.t('accounts.activate')}</button>` : ''}
-          <button class="btn btn-danger" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
+          ${needsVerification ? `<button class="btn btn-warning account-action" onclick="handleAccountAction(this, '${acc.email}', 'verifyEligibility')">${i18n.t('accounts.verifyAccount')}</button>` : ''}
+          ${needsVerification || unavailable ? `<button class="btn btn-primary account-action" onclick="handleAccountAction(this, '${acc.email}', 'checkEligibility')">${i18n.t('accounts.checkEligibility')}</button>`
+            : !acc.isActive ? `<button class="btn btn-primary account-action" onclick="handleSwitchAccount(this, '${acc.email}')">${i18n.t('accounts.activate')}</button>` : ''}
+          <button class="btn btn-danger account-action" onclick="sendMessage('deleteAccount', '${acc.email}')">${i18n.t('accounts.remove')}</button>
         `;
       }
 
@@ -2160,16 +2178,24 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
             }
           }
 
-          function handleSwitchAccount(btn, email) {
-            if (btn.disabled) return;
-            btn.disabled = true;
+          let accountActionPending = false;
+          function handleAccountAction(btn, email, command) {
+            if (accountActionPending || btn.disabled) return;
+            accountActionPending = true;
+            document.querySelectorAll('.account-action').forEach(button => button.disabled = true);
             const originalText = btn.innerText;
-            btn.innerText = '${i18n.t('webview.activating')}';
+            btn.innerText = command === 'reAuthenticate' ? '${i18n.t('webview.authorizing')}' : '${i18n.t('webview.checkingLogin')}';
             btn.style.opacity = '0.7';
             btn.style.cursor = 'not-allowed';
             btn.dataset.originalText = originalText;
             
-            sendMessage('switchAccount', email);
+            sendMessage(command, email);
+          }
+          function handleSwitchAccount(btn, email) {
+            handleAccountAction(btn, email, 'switchAccount');
+          }
+          function handleReAuthenticate(btn, email) {
+            handleAccountAction(btn, email, 'reAuthenticate');
           }
 
           // ── Refresh button ──
@@ -2392,12 +2418,14 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
                    c.style.opacity = '1';
                    c.style.pointerEvents = 'auto';
                 });
-             } else if (message.command === 'accountSwitchCancelled') {
-                const btn = document.querySelector('button[onclick*="\\'' + message.email + '\\'"]');
-                if (btn) {
-                   btn.disabled = false;
-                   btn.innerText = btn.dataset.originalText || '${i18n.t('accounts.activate')}';
-                 }
+             } else if (message.command === 'accountActionFinished') {
+                accountActionPending = false;
+                document.querySelectorAll('.account-action').forEach(btn => {
+                  btn.disabled = false;
+                  if (btn.dataset.originalText) {btn.innerText = btn.dataset.originalText; delete btn.dataset.originalText;}
+                  btn.style.opacity = '';
+                  btn.style.cursor = '';
+                });
               }
            });
 
@@ -2659,13 +2687,13 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
   /**
    * Applies the exact same filtering/merging pipeline as the UI to extract the final model keys.
    */
-  private extractFilteredModelKeys(balances: Record<string, any> | undefined): string[] {
-    if (!balances) return [];
+  private extractFilteredModelKeys(balances: AccountBalances | undefined): string[] {
+    if (!balances) {return [];}
 
     const allModelEntries: Array<{ key: string, lowerKey: string, value: number, resetTime?: string }> = [];
 
     for (const [k, rawV] of Object.entries(balances)) {
-      if (!k) continue;
+      if (!k) {continue;}
       const lowerKey = k.toLowerCase();
       let value: number;
       let resetTime: string | undefined;
@@ -2701,7 +2729,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     // Phase 4: Unconditional exclusion of "lite" models
     const afterLiteFilter = new Map<string, { key: string, value: number, resetTime?: string }>();
     for (const [baseKey, model] of baseKeyMap) {
-      if (baseKey.match(/[-_\s]?lite$/i)) continue;
+      if (baseKey.match(/[-_\s]?lite$/i)) {continue;}
       afterLiteFilter.set(baseKey, model);
     }
 
@@ -2714,16 +2742,16 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    */
   private findNewestClaudeKey(keys: string[]): string | undefined {
     const claudeKeys = keys.filter(k => k.toLowerCase().includes('claude'));
-    if (claudeKeys.length === 0) return undefined;
+    if (claudeKeys.length === 0) {return undefined;}
 
     return claudeKeys.sort((a, b) => {
       // Extract numbers to compare versions (e.g. 4-6 vs 3-5)
       const aMatch = a.match(/\d+(?:-\d+)*/);
       const bMatch = b.match(/\d+(?:-\d+)*/);
       
-      if (!aMatch && !bMatch) return a.localeCompare(b);
-      if (!aMatch) return 1;
-      if (!bMatch) return -1;
+      if (!aMatch && !bMatch) {return a.localeCompare(b);}
+      if (!aMatch) {return 1;}
+      if (!bMatch) {return -1;}
       
       // Basic string comparison of versions works well enough for X-Y format
       return bMatch[0].localeCompare(aMatch[0]);
@@ -2734,14 +2762,14 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
    * Extracts the balance value of a specific model from the raw balances object.
    * Handles "claude-{version}-All" mapping by finding a matching base version.
    */
-  private getModelBalanceValue(balances: Record<string, any> | undefined, targetKey: string): number {
-    if (!balances) return -1; // -1 ensures accounts without the model are sorted last
+  private getModelBalanceValue(balances: AccountBalances | undefined, targetKey: string): number {
+    if (!balances) {return -1;} // -1 ensures accounts without the model are sorted last
     
     const lowerTarget = targetKey.toLowerCase();
     
     // Direct match check
     for (const [k, v] of Object.entries(balances)) {
-      if (!k) continue;
+      if (!k) {continue;}
       const lowerKey = k.toLowerCase();
       
       // Strict direct match or matched prefix ignoring -high/-low
@@ -2755,7 +2783,7 @@ export class AccountsWebviewProvider implements vscode.WebviewViewProvider {
     if (allMatch) {
       const targetVersion = allMatch[1];
       for (const [k, v] of Object.entries(balances)) {
-        if (!k || !k.toLowerCase().includes('claude')) continue;
+        if (!k || !k.toLowerCase().includes('claude')) {continue;}
         const lowerKey = k.toLowerCase();
         
         // Match version

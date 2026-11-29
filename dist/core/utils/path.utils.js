@@ -52,7 +52,18 @@ class PathUtils {
      * - macOS: ~/Library/Application Support/Antigravity [IDE]
      * - Linux: ~/.config/Antigravity [IDE]
      */
-    static getAntigravityDataPath() {
+    static getAntigravityDataPath(globalStoragePath) {
+        // The extension context identifies the running IDE's actual user-data
+        // directory, including portable installs, custom directories and profiles.
+        if (globalStoragePath) {
+            let current = path.resolve(globalStoragePath);
+            while (path.dirname(current) !== current) {
+                if (path.basename(current).toLowerCase() === 'user')
+                    return path.dirname(current);
+                current = path.dirname(current);
+            }
+            throw new Error('Cannot resolve Antigravity user data from extension storage.');
+        }
         const platform = os.platform();
         const homeDir = os.homedir();
         const names = ['Antigravity IDE', 'Antigravity'];
@@ -83,8 +94,11 @@ class PathUtils {
     /**
      * Gets the path to the SQLite state database where Antigravity stores OAuth tokens.
      */
-    static getVscdbPath() {
-        return path.join(this.getAntigravityDataPath(), 'User', 'globalStorage', 'state.vscdb');
+    static getVscdbPath(globalStoragePath) {
+        return path.join(this.getAntigravityDataPath(globalStoragePath), 'User', 'globalStorage', 'state.vscdb');
+    }
+    static getProfileVscdbPath(globalStoragePath) {
+        return globalStoragePath ? path.join(path.dirname(globalStoragePath), 'state.vscdb') : this.getVscdbPath();
     }
     /**
      * Checks if a path is absolute, if not resolves it against the extension root.
@@ -99,8 +113,8 @@ class PathUtils {
      * Gets the path to storage.json where Antigravity stores telemetry fingerprints.
      * This file sits alongside state.vscdb in the globalStorage directory.
      */
-    static getStorageJsonPath() {
-        return path.join(this.getAntigravityDataPath(), 'storage.json');
+    static getStorageJsonPath(globalStoragePath) {
+        return path.join(this.getAntigravityDataPath(globalStoragePath), 'storage.json');
     }
 }
 exports.PathUtils = PathUtils;

@@ -1,0 +1,17 @@
+.git/**
+.idea/**
+.verification/**
+src/**
+tests/**
+scripts/**
+temp_vsix/**
+*.vsix
+*.py
+antigravity_account_switch_fix.md
+故障截图/**
+*.enc
+tsconfig.json
+.eslintrc.json
+dist/**/*.map
+dist/**/*.d.ts
+dist/**/*.d.ts.map

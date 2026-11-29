@@ -6,6 +6,7 @@
   "command.switchAccount": "Switch Account",
   "command.refreshBalances": "Refresh All Balances",
   "command.setLanguage": "Set Language",
+  "command.checkAuthorizations": "Check Account Authorizations",
   "config.title": "AG Multi",
   "config.language": "Display language for the extension UI",
   "config.language.auto": "Auto (Detect from Editor)",
